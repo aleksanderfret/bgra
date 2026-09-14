@@ -14,6 +14,7 @@ here.
 | `skills/ui-testing/` | Testing Library: query UI as a user (roles, labels, text). |
 | `rules/` | Cursor rules (`.mdc`). Persistent guidance, always-on or glob-scoped. |
 | `commands/` | Slash commands for repeatable agent workflows. |
+| `mcp.json` | Project MCP servers (e.g. Mantine docs). Shared with anyone who clones the repo. |
 
 Always-on working agreements for every coding agent live in [`AGENTS.md`](../AGENTS.md)
 at the repo root — Cursor, Copilot, and other tools all read that file. Do not

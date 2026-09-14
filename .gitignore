@@ -40,6 +40,9 @@ models/
 *.bin
 *.onnx
 
+# --- Local brainstorm companion (visual mockups) ---
+.superpowers/
+
 # --- Editor / OS ---
 .DS_Store
 *.pem
