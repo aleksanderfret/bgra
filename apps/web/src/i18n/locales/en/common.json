@@ -99,7 +99,9 @@
     "evalLink": "Evaluation (developers)"
   },
   "appChrome": {
-    "tools": "Tools"
+    "tools": "Tools",
+    "collapseNav": "Collapse menu",
+    "expandNav": "Expand menu"
   },
   "engineReadiness": {
     "starting": {

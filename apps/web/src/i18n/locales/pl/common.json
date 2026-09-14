@@ -99,7 +99,9 @@
     "evalLink": "Ewaluacja (dla twórców)"
   },
   "appChrome": {
-    "tools": "Narzędzia"
+    "tools": "Narzędzia",
+    "collapseNav": "Zwiń menu",
+    "expandNav": "Rozwiń menu"
   },
   "engineReadiness": {
     "starting": {

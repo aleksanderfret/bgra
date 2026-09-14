@@ -36,6 +36,8 @@ export const DesktopWindowInset: FC<DesktopWindowInsetProps> = ({ children }) =>
         boxSizing: 'border-box',
         minHeight: '100dvh',
         paddingTop: MAC_TITLE_INSET_PX,
+        display: 'flex',
+        flexDirection: 'column',
       }}
     >
       <div className={styles.dragRegion} style={{ height: MAC_TITLE_INSET_PX }} aria-hidden />

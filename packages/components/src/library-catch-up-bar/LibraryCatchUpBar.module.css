@@ -2,12 +2,12 @@
   position: fixed;
   z-index: 200;
   left: 50%;
-  bottom: var(--mantine-spacing-md);
+  bottom: calc(var(--mantine-spacing-md) + var(--bga-bottom-chrome, 0px));
   transform: translateX(-50%);
   max-width: min(36rem, calc(100vw - 2rem));
   width: max-content;
 }
 
 :global(body:has([data-library-catch-up="true"])) {
-  padding-bottom: 4.5rem;
+  padding-bottom: calc(4.5rem + var(--bga-bottom-chrome, 0px));
 }

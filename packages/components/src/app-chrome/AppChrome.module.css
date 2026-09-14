@@ -1,0 +1,80 @@
+.shell {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.shellRoot {
+  background: var(--bga-page-bg, var(--mantine-color-body));
+}
+
+.navbar {
+  background: var(--bga-chrome-bg, var(--bga-panel-bg));
+  border-inline-end: none;
+  color: var(--mantine-color-gray-0);
+}
+
+.navbar :global(.mantine-NavLink-root) {
+  color: color-mix(in srgb, #ffffff 78%, transparent);
+}
+
+.navbar :global(.mantine-NavLink-root[data-active]) {
+  color: #ffffff;
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 55%, transparent);
+}
+
+.navbar :global(.mantine-ActionIcon-root) {
+  color: color-mix(in srgb, #ffffff 70%, transparent);
+}
+
+.main {
+  background: var(--bga-page-bg, var(--mantine-color-body));
+}
+
+.footer {
+  background: var(--bga-chrome-bg, var(--bga-panel-bg));
+  border-top: none;
+}
+
+.navStack {
+  height: 100%;
+}
+
+.bottomTabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.bottomTab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.35rem 0.25rem;
+  border-radius: var(--mantine-radius-md);
+  color: color-mix(in srgb, #ffffff 70%, transparent);
+  text-decoration: none;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+}
+
+.bottomTabActive {
+  color: #ffffff;
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 55%, transparent);
+}
+
+@media (max-width: 61.99em) {
+  :global(:root) {
+    --bga-bottom-chrome: 4.25rem;
+  }
+}
+
+@media (min-width: 62em) {
+  :global(:root) {
+    --bga-bottom-chrome: 0px;
+  }
+}

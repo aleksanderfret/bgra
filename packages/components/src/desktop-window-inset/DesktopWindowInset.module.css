@@ -12,4 +12,8 @@
 
 .content {
   -webkit-app-region: no-drag;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
