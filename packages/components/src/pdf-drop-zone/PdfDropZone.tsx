@@ -1,6 +1,6 @@
 'use client';
 
-import { isGameId } from '@bga/api-contract';
+import { gameTitlesEqual, isGameId, isValidGameTitle, slugifyGameId } from '@bga/api-contract';
 import { ActivityProgress } from '@bga/components/activity-progress';
 import { GamePicker } from '@bga/components/game-picker';
 import { useEngineReadiness } from '@bga/hooks/use-engine-readiness';
@@ -45,6 +45,9 @@ type ImportMode = 'create' | 'attach';
 type ImportFeedback =
   | { kind: 'idle' }
   | { kind: 'invalid_game_id' }
+  | { kind: 'invalid_game_title' }
+  | { kind: 'game_id_taken' }
+  | { kind: 'game_title_taken' }
   | { kind: 'unknown_game' }
   | { kind: 'invalid_document_title' }
   | { kind: 'invalid_base_game' }
@@ -92,6 +95,7 @@ export const PdfDropZone: FC = () => {
   const dropHintId = useId();
   const [mode, setMode] = useState<ImportMode>('create');
   const [gameId, setGameId] = useState('');
+  const [gameIdTouched, setGameIdTouched] = useState(false);
   const [attachGameId, setAttachGameId] = useState<string | null>(null);
   const [gameTitle, setGameTitle] = useState('');
   const [documentTitle, setDocumentTitle] = useState('');
@@ -104,6 +108,7 @@ export const PdfDropZone: FC = () => {
   const { phase: enginePhase } = useEngineReadiness();
   const { games } = useGameCatalogue();
   const gameIdRef = useRef<HTMLInputElement>(null);
+  const gameTitleRef = useRef<HTMLInputElement>(null);
   const documentTitleRef = useRef<HTMLInputElement>(null);
   const resetFileRef = useRef<() => void>(null);
   const uploadAbortRef = useRef<IngestUploadSession | null>(null);
@@ -129,10 +134,27 @@ export const PdfDropZone: FC = () => {
         ? documentTitle.trim()
         : documentTitle.trim() || t('pdfImport.documentTitle.placeholder');
 
-    if (mode === 'create' && !isGameId(resolvedGameId)) {
-      setFeedback({ kind: 'invalid_game_id' });
-      queueMicrotask(() => gameIdRef.current?.focus());
-      return;
+    if (mode === 'create') {
+      if (!isValidGameTitle(gameTitle)) {
+        setFeedback({ kind: 'invalid_game_title' });
+        queueMicrotask(() => gameTitleRef.current?.focus());
+        return;
+      }
+      if (!isGameId(resolvedGameId)) {
+        setFeedback({ kind: 'invalid_game_id' });
+        queueMicrotask(() => gameIdRef.current?.focus());
+        return;
+      }
+      if (games?.some((game) => game.gameId === resolvedGameId)) {
+        setFeedback({ kind: 'game_id_taken' });
+        queueMicrotask(() => gameIdRef.current?.focus());
+        return;
+      }
+      if (games?.some((game) => gameTitlesEqual(game.title, gameTitle))) {
+        setFeedback({ kind: 'game_title_taken' });
+        queueMicrotask(() => gameTitleRef.current?.focus());
+        return;
+      }
     }
 
     if (mode === 'attach' && (attachGameId === null || !isGameId(attachGameId))) {
@@ -158,7 +180,7 @@ export const PdfDropZone: FC = () => {
     form.set('documentTitle', resolvedDocumentTitle);
     form.set('fetchCommunityFaq', fetchCommunityFaq ? 'true' : 'false');
     if (mode === 'create') {
-      form.set('title', gameTitle.trim() || resolvedGameId);
+      form.set('title', gameTitle.trim());
       if (baseGameId !== null) {
         form.set('baseGameId', baseGameId);
       }
@@ -176,6 +198,21 @@ export const PdfDropZone: FC = () => {
       if (code === 'invalid_game_id') {
         setFeedback({ kind: 'invalid_game_id' });
         queueMicrotask(() => gameIdRef.current?.focus());
+        return;
+      }
+      if (code === 'invalid_game_title') {
+        setFeedback({ kind: 'invalid_game_title' });
+        queueMicrotask(() => gameTitleRef.current?.focus());
+        return;
+      }
+      if (code === 'game_id_taken') {
+        setFeedback({ kind: 'game_id_taken' });
+        queueMicrotask(() => gameIdRef.current?.focus());
+        return;
+      }
+      if (code === 'game_title_taken') {
+        setFeedback({ kind: 'game_title_taken' });
+        queueMicrotask(() => gameTitleRef.current?.focus());
         return;
       }
       if (code === 'unknown_game') {
@@ -342,8 +379,24 @@ export const PdfDropZone: FC = () => {
     }
   };
 
-  const gameIdError =
-    feedback.kind === 'invalid_game_id' ? t('pdfImport.error.invalidGameIdBody') : undefined;
+  const gameIdError = (() => {
+    if (feedback.kind === 'invalid_game_id') {
+      return t('pdfImport.error.invalidGameIdBody');
+    }
+    if (feedback.kind === 'game_id_taken') {
+      return t('pdfImport.error.gameIdTakenBody');
+    }
+    return undefined;
+  })();
+  const gameTitleError = (() => {
+    if (feedback.kind === 'invalid_game_title') {
+      return t('pdfImport.error.invalidGameTitleBody');
+    }
+    if (feedback.kind === 'game_title_taken') {
+      return t('pdfImport.error.gameTitleTakenBody');
+    }
+    return undefined;
+  })();
   const documentTitleError =
     feedback.kind === 'invalid_document_title'
       ? t('pdfImport.error.invalidDocumentTitleBody')
@@ -361,11 +414,18 @@ export const PdfDropZone: FC = () => {
   };
 
   const handleGameIdChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    setGameIdTouched(true);
     setGameId(event.currentTarget.value);
+    setFeedback({ kind: 'idle' });
   };
 
   const handleGameTitleChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    setGameTitle(event.currentTarget.value);
+    const nextTitle = event.currentTarget.value;
+    setGameTitle(nextTitle);
+    if (!gameIdTouched) {
+      setGameId(slugifyGameId(nextTitle) ?? '');
+    }
+    setFeedback({ kind: 'idle' });
   };
 
   const handleDocumentTitleChange = (event: ChangeEvent<HTMLInputElement>): void => {
@@ -432,6 +492,17 @@ export const PdfDropZone: FC = () => {
           <Fieldset legend={t('pdfImport.newGame.legend')} variant="filled">
             <Stack gap="sm">
               <TextInput
+                ref={gameTitleRef}
+                label={t('pdfImport.gameTitle.label')}
+                description={t('pdfImport.gameTitle.description')}
+                placeholder={t('pdfImport.gameTitle.placeholder')}
+                value={gameTitle}
+                onChange={handleGameTitleChange}
+                error={gameTitleError}
+                required
+                disabled={controlsDisabled}
+              />
+              <TextInput
                 ref={gameIdRef}
                 label={t('pdfImport.gameId.label')}
                 description={t('pdfImport.gameId.description')}
@@ -440,14 +511,6 @@ export const PdfDropZone: FC = () => {
                 onChange={handleGameIdChange}
                 error={gameIdError}
                 required
-                disabled={controlsDisabled}
-              />
-              <TextInput
-                label={t('pdfImport.gameTitle.label')}
-                description={t('pdfImport.gameTitle.description')}
-                placeholder={t('pdfImport.gameTitle.placeholder')}
-                value={gameTitle}
-                onChange={handleGameTitleChange}
                 disabled={controlsDisabled}
               />
               <GamePicker

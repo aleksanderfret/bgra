@@ -66,6 +66,13 @@ const stubEngineFetch = (
   });
 };
 
+const fillNewGameTitle = async (title: string): Promise<void> => {
+  await userEvent.type(
+    screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameTitle.label) }),
+    title,
+  );
+};
+
 describe('PdfDropZone', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -115,6 +122,69 @@ describe('PdfDropZone', () => {
     });
   });
 
+  it('fills the short id from the title until the id is edited', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubEngineFetch(() => null),
+    );
+
+    render(<PdfDropZone />, 'en');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
+    });
+
+    await fillNewGameTitle('Brass Birmingham');
+    expect(
+      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
+    ).toHaveValue('brass-birmingham');
+
+    await userEvent.clear(
+      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
+    );
+    await userEvent.type(
+      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
+      'brass',
+    );
+    await userEvent.type(
+      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameTitle.label) }),
+      ' Deluxe',
+    );
+    expect(
+      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
+    ).toHaveValue('brass');
+  });
+
+  it('rejects a missing game title before uploading and focuses the field', async () => {
+    const fetchMock = stubEngineFetch(() => null);
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<PdfDropZone />, 'en');
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
+    });
+
+    const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
+    await userEvent.upload(
+      screen.getByLabelText(en.pdfImport.drop.chooseFile, { selector: 'input' }),
+      file,
+    );
+
+    expect(
+      fetchMock.mock.calls.every((call) => {
+        const url = String(call[0]);
+        return url.includes('/games') || url.includes('/health');
+      }),
+    ).toBe(true);
+    expect(screen.getByText(en.pdfImport.error.invalidGameTitleBody)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameTitle.label) }),
+      ).toHaveFocus();
+    });
+  });
+
   it('rejects an invalid game id before uploading and focuses the field', async () => {
     const fetchMock = stubEngineFetch(() => null);
     vi.stubGlobal('fetch', fetchMock);
@@ -125,6 +195,10 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
+    await fillNewGameTitle('Azul');
+    await userEvent.clear(
+      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
+    );
     await userEvent.type(
       screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
       'Azul',
@@ -168,10 +242,7 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
-      'azul',
-    );
+    await fillNewGameTitle('Azul');
 
     const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
     await userEvent.upload(
@@ -197,10 +268,7 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
-      'azul',
-    );
+    await fillNewGameTitle('Azul');
 
     const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
     await userEvent.upload(
@@ -230,10 +298,7 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
-      'azul',
-    );
+    await fillNewGameTitle('Azul');
 
     const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
     await userEvent.upload(
@@ -261,10 +326,7 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
-      'azul',
-    );
+    await fillNewGameTitle('Azul');
 
     const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
     await userEvent.upload(
@@ -292,10 +354,7 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
-      'azul',
-    );
+    await fillNewGameTitle('Azul');
 
     const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
     await userEvent.upload(
@@ -331,10 +390,7 @@ describe('PdfDropZone', () => {
       expect(screen.getByRole('button', { name: en.pdfImport.drop.chooseFile })).toBeEnabled();
     });
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: new RegExp(en.pdfImport.gameId.label) }),
-      'azul',
-    );
+    await fillNewGameTitle('Azul');
 
     const file = new File(['%PDF'], 'rules.pdf', { type: 'application/pdf' });
     await userEvent.upload(

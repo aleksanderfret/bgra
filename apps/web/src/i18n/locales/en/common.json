@@ -383,13 +383,13 @@
       "loading": "Loading games…"
     },
     "gameId": {
-      "label": "Game id",
-      "description": "Lowercase slug used as the folder name, for example azul or brass-birmingham",
+      "label": "Short id",
+      "description": "Filled from the title. You can change it. Lowercase letters, digits and hyphens only.",
       "placeholder": "azul"
     },
     "gameTitle": {
       "label": "Game title",
-      "description": "Shown in the game list. Defaults to the game id if left blank.",
+      "description": "The name shown in the game list.",
       "placeholder": "Azul"
     },
     "baseGame": {
@@ -422,8 +422,14 @@
       "attachedBody": "Document “{{documentTitle}}” was added under “{{gameId}}”."
     },
     "error": {
-      "invalidGameIdTitle": "Invalid game id",
-      "invalidGameIdBody": "Use a lowercase slug: letters, digits and hyphens only, starting with a letter or digit.",
+      "invalidGameIdTitle": "Invalid short id",
+      "invalidGameIdBody": "Use lowercase letters, digits and hyphens only, starting with a letter or digit.",
+      "invalidGameTitleTitle": "Game title needed",
+      "invalidGameTitleBody": "Type the name of the game or expansion (up to 120 characters).",
+      "gameIdTakenTitle": "Short id already used",
+      "gameIdTakenBody": "Another game already uses this short id. Pick a different one, or add a PDF to the existing game instead.",
+      "gameTitleTakenTitle": "Title already used",
+      "gameTitleTakenBody": "A game with this title is already on the list. Open it and add the PDF there, or choose a different title.",
       "unknownGameTitle": "Game not found",
       "unknownGameBody": "Choose a game that is already on the list, or switch to New game.",
       "invalidDocumentTitleTitle": "Document title needed",

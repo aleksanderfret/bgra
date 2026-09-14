@@ -7,6 +7,7 @@ resolved and checked to stay under `storage_dir` before anything is created.
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 from rag_engine.contract import DOC_KEY_PATTERN, GAME_ID_PATTERN, DocumentKind
@@ -15,6 +16,32 @@ _GAME_ID_RE = re.compile(GAME_ID_PATTERN)
 _DOC_KEY_RE = re.compile(DOC_KEY_PATTERN)
 # uuid4().hex — rejects empty, path separators, and `..`.
 _SESSION_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_CONTROL_CHARS = re.compile(r"[\u0000-\u001f\u007f-\u009f]")
+
+GAME_TITLE_MAX_LENGTH = 120
+
+_SLUG_TRANSLITERATIONS = str.maketrans(
+    {
+        "ą": "a",
+        "ć": "c",
+        "ę": "e",
+        "ł": "l",
+        "ń": "n",
+        "ó": "o",
+        "ś": "s",
+        "ź": "z",
+        "ż": "z",
+        "Ą": "a",
+        "Ć": "c",
+        "Ę": "e",
+        "Ł": "l",
+        "Ń": "n",
+        "Ó": "o",
+        "Ś": "s",
+        "Ź": "z",
+        "Ż": "z",
+    }
+)
 
 # Fixed names — never take a filename from the user's PDF.
 SOURCE_PDF_NAME = "source.pdf"
@@ -27,6 +54,10 @@ class InvalidGameIdError(ValueError):
 
 
 class InvalidDocKeyError(ValueError):
+    pass
+
+
+class InvalidGameTitleError(ValueError):
     pass
 
 
@@ -53,6 +84,42 @@ def assert_doc_key(doc_key: str) -> str:
             "Use a lowercase slug: letters, digits and hyphens only."
         )
     return doc_key
+
+
+def normalize_game_title(value: str) -> str:
+    """Trim and drop control characters. Plain-text hygiene, not XSS defence."""
+    return _CONTROL_CHARS.sub("", value).strip()
+
+
+def assert_game_title(title: str) -> str:
+    normalized = normalize_game_title(title)
+    if not normalized or len(normalized) > GAME_TITLE_MAX_LENGTH:
+        raise InvalidGameTitleError(
+            f"Invalid game title {title!r}. "
+            f"Provide 1-{GAME_TITLE_MAX_LENGTH} characters after trimming."
+        )
+    return normalized
+
+
+def game_titles_equal(left: str, right: str) -> bool:
+    return normalize_game_title(left).casefold() == normalize_game_title(right).casefold()
+
+
+def _transliterate_for_slug(value: str) -> str:
+    translated = value.translate(_SLUG_TRANSLITERATIONS)
+    decomposed = unicodedata.normalize("NFKD", translated)
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def slugify_game_id(title: str) -> str | None:
+    """Turn a human game title into a safe game_id slug, or None if empty."""
+    lowered = _transliterate_for_slug(normalize_game_title(title)).lower()
+    cleaned = re.sub(r"[^a-z0-9]+", "-", lowered).strip("-")
+    if len(cleaned) > 64:
+        cleaned = cleaned[:64].rstrip("-")
+    if not cleaned or not _GAME_ID_RE.fullmatch(cleaned):
+        return None
+    return cleaned
 
 
 def assert_session_id(session_id: str) -> str:
@@ -197,12 +264,5 @@ def lesson_archive_dir(storage_dir: Path, game_id: str) -> Path:
 
 def slugify_doc_key(title: str, *, fallback: str = "main") -> str:
     """Turn a human document title into a safe doc_key slug."""
-    lowered = title.strip().lower()
-    cleaned = re.sub(r"[^a-z0-9]+", "-", lowered).strip("-")
-    if not cleaned:
-        cleaned = fallback
-    if len(cleaned) > 64:
-        cleaned = cleaned[:64].rstrip("-")
-    if not _DOC_KEY_RE.fullmatch(cleaned):
-        cleaned = fallback
-    return cleaned
+    slug = slugify_game_id(title)
+    return fallback if slug is None else slug

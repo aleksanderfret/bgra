@@ -886,7 +886,7 @@ def test_ingest_pdf_upload_rejects_a_bad_game_id(client: TestClient, tmp_path: P
     with pdf.open("rb") as handle:
         response = client.post(
             "/ingest/pdf",
-            data={"gameId": "Azul"},
+            data={"gameId": "Azul", "title": "Azul"},
             files={"file": ("demo.pdf", handle, "application/pdf")},
         )
 
@@ -894,6 +894,50 @@ def test_ingest_pdf_upload_rejects_a_bad_game_id(client: TestClient, tmp_path: P
     body = response.json()
     assert body["type"] == "error"
     assert body["code"] == "invalid_game_id"
+
+
+def test_ingest_pdf_upload_rejects_missing_title(client: TestClient, tmp_path: Path) -> None:
+    pdf = _tiny_pdf(tmp_path / "demo.pdf")
+    with pdf.open("rb") as handle:
+        response = client.post(
+            "/ingest/pdf",
+            data={"gameId": "azul"},
+            files={"file": ("demo.pdf", handle, "application/pdf")},
+        )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_game_title"
+
+
+def test_ingest_pdf_upload_rejects_duplicate_id_and_title(
+    client: TestClient, tmp_path: Path
+) -> None:
+    pdf = _tiny_pdf(tmp_path / "demo.pdf")
+    with pdf.open("rb") as handle:
+        first = client.post(
+            "/ingest/pdf",
+            data={"gameId": "azul", "title": "Azul"},
+            files={"file": ("demo.pdf", handle, "application/pdf")},
+        )
+    assert first.status_code == 200
+
+    with pdf.open("rb") as handle:
+        id_taken = client.post(
+            "/ingest/pdf",
+            data={"gameId": "azul", "title": "Azul Remaster"},
+            files={"file": ("demo.pdf", handle, "application/pdf")},
+        )
+    assert id_taken.status_code == 409
+    assert id_taken.json()["code"] == "game_id_taken"
+
+    with pdf.open("rb") as handle:
+        title_taken = client.post(
+            "/ingest/pdf",
+            data={"gameId": "azul-2017", "title": "azul"},
+            files={"file": ("demo.pdf", handle, "application/pdf")},
+        )
+    assert title_taken.status_code == 409
+    assert title_taken.json()["code"] == "game_title_taken"
 
 
 def test_ingest_reindex_runs_search_catch_up(client: TestClient) -> None:
@@ -911,7 +955,7 @@ def test_ingest_reindex_runs_search_catch_up(client: TestClient) -> None:
 def test_ingest_pdf_upload_rejects_non_pdf_bytes(client: TestClient) -> None:
     response = client.post(
         "/ingest/pdf",
-        data={"gameId": "azul"},
+        data={"gameId": "azul", "title": "Azul"},
         files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert response.status_code == 400

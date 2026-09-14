@@ -5,13 +5,16 @@ import pytest
 from rag_engine.storage_paths import (
     InvalidDocKeyError,
     InvalidGameIdError,
+    InvalidGameTitleError,
     InvalidSessionIdError,
     StoragePathEscapeError,
     assert_game_id,
+    assert_game_title,
     assert_under_storage,
     chunks_path,
     document_dir,
     game_assets_dir,
+    game_titles_equal,
     index_dir,
     lesson_active_pointer_path,
     lesson_archive_dir,
@@ -21,6 +24,7 @@ from rag_engine.storage_paths import (
     page_png_path,
     player_dir,
     slugify_doc_key,
+    slugify_game_id,
 )
 
 
@@ -118,3 +122,17 @@ def test_page_image_url_is_engine_relative() -> None:
 def test_slugify_doc_key() -> None:
     assert slugify_doc_key("Solo mode") == "solo-mode"
     assert slugify_doc_key("  ") == "main"
+
+
+def test_slugify_game_id_transliterates_polish() -> None:
+    assert slugify_game_id("żółwik") == "zolwik"
+    assert slugify_game_id("Łódź") == "lodz"
+    assert slugify_game_id("Brass Birmingham") == "brass-birmingham"
+    assert slugify_game_id("!!!") is None
+
+
+def test_assert_game_title_and_equality() -> None:
+    assert assert_game_title("  Azul ") == "Azul"
+    assert game_titles_equal("Azul", "azul")
+    with pytest.raises(InvalidGameTitleError):
+        assert_game_title("   ")

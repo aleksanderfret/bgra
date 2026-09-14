@@ -811,8 +811,15 @@ so the app is fully useful on this computer before anyone opens the home network
 - With HTTPS in place, the report-only CSP becomes enforcing, and `Strict-Transport-
   Security` is added. Mantine's inline styles and `ColorSchemeScript` need nonces first,
   which is why the policy is only recording today
+- **CSRF protection** when the web UI uses cookie-based access on the LAN: issue a
+  synchronizer token (or equivalent) for mutating requests (PDF import, ask, settings
+  that change state). Pair with `SameSite` cookies. Not required for localhost-only /
+  Electron until Stage 5B opens the home network. Spec note:
+  `docs/superpowers/specs/2026-09-14-game-title-slug-validation-design.md`
+
 **Acceptance:** the microphone works on the tablet, not only on the Mac; a request
-from the tablet without credentials is refused by the proxy.
+from the tablet without credentials is refused by the proxy; forged cross-site POSTs
+without the CSRF token are rejected.
 
 ---
 

@@ -35,6 +35,88 @@ export function isDocKey(value: string): boolean {
   return DOC_KEY_PATTERN.test(value);
 }
 
+/** Max length for a player-facing game / expansion title (create form). */
+export const GAME_TITLE_MAX_LENGTH = 120;
+
+/** Polish letters → ASCII before the shared slug scrub. */
+const SLUG_TRANSLITERATIONS: Readonly<Record<string, string>> = {
+  ą: 'a',
+  ć: 'c',
+  ę: 'e',
+  ł: 'l',
+  ń: 'n',
+  ó: 'o',
+  ś: 's',
+  ź: 'z',
+  ż: 'z',
+  Ą: 'a',
+  Ć: 'c',
+  Ę: 'e',
+  Ł: 'l',
+  Ń: 'n',
+  Ó: 'o',
+  Ś: 's',
+  Ź: 'z',
+  Ż: 'z',
+};
+
+function isControlCodePoint(code: number): boolean {
+  return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+}
+
+function stripControlChars(value: string): string {
+  let out = '';
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (!isControlCodePoint(code)) {
+      out += char;
+    }
+  }
+  return out;
+}
+
+/**
+ * Trim and drop control characters. Display titles stay plain text; this is
+ * hygiene for storage and comparison, not XSS defence (escaping at render is).
+ */
+export function normalizeGameTitle(value: string): string {
+  return stripControlChars(value).trim();
+}
+
+export function isValidGameTitle(value: string): boolean {
+  const normalized = normalizeGameTitle(value);
+  return normalized.length > 0 && normalized.length <= GAME_TITLE_MAX_LENGTH;
+}
+
+export function gameTitlesEqual(left: string, right: string): boolean {
+  return titleCompareKey(left) === titleCompareKey(right);
+}
+
+function titleCompareKey(value: string): string {
+  return normalizeGameTitle(value).normalize('NFKC').toLowerCase();
+}
+
+function transliterateForSlug(value: string): string {
+  let out = '';
+  for (const char of value) {
+    out += SLUG_TRANSLITERATIONS[char] ?? char;
+  }
+  return out.normalize('NFKD').replace(/\p{M}/gu, '');
+}
+
+/**
+ * Turn a human game title into a safe `gameId` slug, or `null` when nothing
+ * valid remains (player must type an id).
+ */
+export function slugifyGameId(title: string): string | null {
+  const lowered = transliterateForSlug(normalizeGameTitle(title)).toLowerCase();
+  let cleaned = lowered.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (cleaned.length > 64) {
+    cleaned = cleaned.slice(0, 64).replace(/-+$/g, '');
+  }
+  return isGameId(cleaned) ? cleaned : null;
+}
+
 /**
  * A retrieved chunk. The UI may show a figure only if its id is in this list
  * and `imageUrl` is set.

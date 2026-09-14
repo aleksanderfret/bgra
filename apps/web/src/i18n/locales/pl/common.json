@@ -383,13 +383,13 @@
       "loading": "Wczytuję gry…"
     },
     "gameId": {
-      "label": "Identyfikator gry",
-      "description": "Mały slug używany jako nazwa katalogu, na przykład azul albo brass-birmingham",
+      "label": "Krótki identyfikator",
+      "description": "Wypełniany z tytułu. Możesz go zmienić. Tylko małe litery, cyfry i myślniki.",
       "placeholder": "azul"
     },
     "gameTitle": {
       "label": "Tytuł gry",
-      "description": "Widoczny na liście gier. Jeśli puste, używany jest identyfikator.",
+      "description": "Nazwa widoczna na liście gier.",
       "placeholder": "Azul"
     },
     "baseGame": {
@@ -422,8 +422,14 @@
       "attachedBody": "Dokument „{{documentTitle}}” dodano pod „{{gameId}}”."
     },
     "error": {
-      "invalidGameIdTitle": "Niepoprawny identyfikator gry",
-      "invalidGameIdBody": "Użyj małego sluga: litery, cyfry i myślniki, zaczynając od litery lub cyfry.",
+      "invalidGameIdTitle": "Niepoprawny krótki identyfikator",
+      "invalidGameIdBody": "Użyj małych liter, cyfr i myślników, zaczynając od litery lub cyfry.",
+      "invalidGameTitleTitle": "Potrzebny tytuł gry",
+      "invalidGameTitleBody": "Wpisz nazwę gry lub dodatku (do 120 znaków).",
+      "gameIdTakenTitle": "Identyfikator już zajęty",
+      "gameIdTakenBody": "Inna gra już używa tego krótkiego identyfikatora. Wybierz inny albo dodaj PDF do istniejącej gry.",
+      "gameTitleTakenTitle": "Tytuł już zajęty",
+      "gameTitleTakenBody": "Gra o tym tytule jest już na liście. Otwórz ją i dodaj PDF tam, albo wybierz inny tytuł.",
       "unknownGameTitle": "Nie ma takiej gry",
       "unknownGameBody": "Wybierz grę z listy albo przełącz na Nową grę.",
       "invalidDocumentTitleTitle": "Potrzebny tytuł dokumentu",

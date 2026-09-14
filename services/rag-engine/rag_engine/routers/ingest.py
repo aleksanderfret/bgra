@@ -39,8 +39,11 @@ from rag_engine.sse import SSE_HEADERS, SSE_MEDIA_TYPE, encode_event
 from rag_engine.storage_paths import (
     InvalidDocKeyError,
     InvalidGameIdError,
+    InvalidGameTitleError,
     assert_doc_key,
     assert_game_id,
+    assert_game_title,
+    game_titles_equal,
     slugify_doc_key,
 )
 
@@ -133,7 +136,6 @@ async def ingest_pdf_upload(
         await file.close()
         return _error(409, "ingest_busy", "Another PDF import is already running.")
 
-    display_title = title.strip() or game_id
     resolved_document_title = document_title.strip()
     resolved_doc_key = doc_key.strip() or None
     resolved_base = base_game_id.strip() or None
@@ -148,8 +150,11 @@ async def ingest_pdf_upload(
         await _end_ingest()
         return _error(400, "invalid_game_id", str(error))
 
+    library = load_games(settings.storage_dir)
+
     if attach:
-        known = {game.game_id for game in load_games(settings.storage_dir)}
+        display_title = title.strip() or game_id
+        known = {game.game_id for game in library}
         if game_id not in known:
             await file.close()
             await _end_ingest()
@@ -165,6 +170,27 @@ async def ingest_pdf_upload(
         if resolved_doc_key is None:
             resolved_doc_key = slugify_doc_key(resolved_document_title)
     else:
+        try:
+            display_title = assert_game_title(title)
+        except InvalidGameTitleError as error:
+            await file.close()
+            await _end_ingest()
+            return _error(400, "invalid_game_title", str(error))
+
+        if any(game.game_id == game_id for game in library):
+            await file.close()
+            await _end_ingest()
+            return _error(409, "game_id_taken", f"Game id {game_id!r} is already in the library.")
+
+        if any(game_titles_equal(game.title, display_title) for game in library):
+            await file.close()
+            await _end_ingest()
+            return _error(
+                409,
+                "game_title_taken",
+                f"Game title {display_title!r} is already in the library.",
+            )
+
         if not resolved_document_title:
             resolved_document_title = "Rulebook"
         if resolved_doc_key is None:
@@ -188,9 +214,7 @@ async def ingest_pdf_upload(
         return _error(400, "invalid_base_game", "An expansion cannot list itself as its base.")
 
     if resolved_base:
-        bases = {
-            game.game_id for game in load_games(settings.storage_dir) if game.base_game_id is None
-        }
+        bases = {game.game_id for game in library if game.base_game_id is None}
         if resolved_base not in bases:
             await file.close()
             await _end_ingest()
