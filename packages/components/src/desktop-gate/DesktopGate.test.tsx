@@ -12,6 +12,7 @@ describe('DesktopGate', () => {
   it('shows a wait state while the desktop probe is in flight', () => {
     window.bgaDesktop = {
       platform: 'darwin',
+      evalAllowed: false,
       getSetupState: () => new Promise(() => undefined),
       saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
       markSetupComplete: async () => {

@@ -28,6 +28,7 @@ import {
   waitForHttp,
   waitForHttpWhileAlive,
 } from '../runtime/processes';
+import { withVenvPythonPath } from '../runtime/venv-python-path';
 import { writeDiagnosticsFile } from '../setup/diagnostics';
 import {
   argvHasUninstallFlag,
@@ -136,6 +137,36 @@ function pythonEnvDir(): string {
   return join(app.getPath('userData'), 'python-env');
 }
 
+/** macOS: never spawn bare `uv` — Dock shows a black "exec" icon for CLI binaries. */
+function uvCommandForSpawn(resolvedUv: string): string {
+  if (process.platform !== 'darwin') {
+    return resolvedUv;
+  }
+  return ensureMacHiddenCliApp({
+    userDataDir: app.getPath('userData'),
+    appFileName: 'BGAUv.app',
+    bundleId: 'local.bga.uv-helper',
+    bundleName: 'BGA Runtime',
+    executableName: 'uv',
+    targetBinary: resolvedUv,
+    trampoline: 'symlink',
+  });
+}
+
+/** macOS: Mach-O python inside an LSUIElement app (not a bash trampoline). */
+function enginePythonCommandForSpawn(): string {
+  const venvPython = join(pythonEnvDir(), 'bin', 'python');
+  return ensureMacHiddenCliApp({
+    userDataDir: app.getPath('userData'),
+    appFileName: 'BGAEngine.app',
+    bundleId: 'local.bga.engine-helper',
+    bundleName: 'BGA Engine',
+    executableName: 'BGAEngine',
+    targetBinary: venvPython,
+    trampoline: 'binary-link',
+  });
+}
+
 function uvEnv(): NodeJS.ProcessEnv {
   return {
     ...process.env,
@@ -235,7 +266,7 @@ async function syncPythonEnvironment(engineDir: string): Promise<void> {
   mkdirSync(pythonEnvDir(), { recursive: true });
   const child = spawnLogged({
     label: 'uv-sync',
-    command: uvPath,
+    command: uvCommandForSpawn(uvPath),
     args: engineUvSyncArgs(),
     cwd: engineDir,
     env: uvEnv(),
@@ -361,19 +392,33 @@ async function pullProfileModels(): Promise<void> {
   emitRuntimeProgress({ stage: 'pulling_models' });
   const engineDir = resolveEngineDir(repoRoot());
   const profile = recommendation?.profileId ?? 'starter-32gb';
-  const child = spawnLogged({
-    label: 'pull-models',
-    command: uvPath,
-    args: ['run', 'python', '-m', 'rag_engine.pull_models', '--profile', profile],
-    cwd: engineDir,
-    env: {
+  const pullEnv = withVenvPythonPath(
+    {
       ...uvEnv(),
       BGA_MODEL_PROFILE: profile,
       BGA_STORAGE_DIR: dataDir,
       HF_HOME: join(app.getPath('userData'), 'hf-cache'),
     },
-    logPath: join(app.getPath('userData'), 'logs', 'pull-models.log'),
-  });
+    pythonEnvDir(),
+  );
+  const child =
+    process.platform === 'darwin'
+      ? spawnLogged({
+          label: 'pull-models',
+          command: enginePythonCommandForSpawn(),
+          args: ['-m', 'rag_engine.pull_models', '--profile', profile],
+          cwd: engineDir,
+          env: pullEnv,
+          logPath: join(app.getPath('userData'), 'logs', 'pull-models.log'),
+        })
+      : spawnLogged({
+          label: 'pull-models',
+          command: uvCommandForSpawn(uvPath),
+          args: ['run', 'python', '-m', 'rag_engine.pull_models', '--profile', profile],
+          cwd: engineDir,
+          env: pullEnv,
+          logPath: join(app.getPath('userData'), 'logs', 'pull-models.log'),
+        });
   const code = await waitForExit(child.child);
   if (code !== 0) {
     throw new Error(`Model pull exited with code ${code}`);
@@ -505,20 +550,13 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
     ...(options.skipRetrievalWarm ? { BGA_SKIP_RETRIEVAL_WARM: '1' } : {}),
   };
 
-  let engineCommand = uvPath;
+  let engineCommand = uvCommandForSpawn(uvPath);
   let engineArgList = engineArgs(enginePort);
+  let engineSpawnEnv: NodeJS.ProcessEnv = engineEnv;
   if (process.platform === 'darwin') {
-    const venvPython = join(pythonEnvDir(), 'bin', 'python');
-    engineCommand = ensureMacHiddenCliApp({
-      userDataDir: app.getPath('userData'),
-      appFileName: 'BGAEngine.app',
-      bundleId: 'local.bga.engine-helper',
-      bundleName: 'BGA Engine',
-      executableName: 'BGAEngine',
-      targetBinary: venvPython,
-      trampoline: 'exec-script',
-    });
+    engineCommand = enginePythonCommandForSpawn();
     engineArgList = enginePythonArgs(enginePort);
+    engineSpawnEnv = withVenvPythonPath(engineEnv, pythonEnvDir());
   }
 
   engineProcess = spawnLogged({
@@ -526,7 +564,7 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
     command: engineCommand,
     args: engineArgList,
     cwd: engineDir,
-    env: engineEnv,
+    env: engineSpawnEnv,
     logPath: engineLogPath,
   });
 
@@ -546,6 +584,15 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
         `Packaged Next server missing at ${standaloneServer}. Rebuild with output: 'standalone'.`,
       );
     }
+    const packagedNextEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      HOSTNAME: '127.0.0.1',
+      PORT: String(webPort),
+      RAG_ENGINE_URL: `http://127.0.0.1:${enginePort}`,
+      NODE_ENV: 'production',
+    };
+
     nextProcess = spawnLogged({
       label: 'next',
       command: resolveElectronNodeCommand({
@@ -555,14 +602,7 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
       }),
       args: [standaloneServer],
       cwd: webDir,
-      env: {
-        ...process.env,
-        ELECTRON_RUN_AS_NODE: '1',
-        HOSTNAME: '127.0.0.1',
-        PORT: String(webPort),
-        RAG_ENGINE_URL: `http://127.0.0.1:${enginePort}`,
-        NODE_ENV: 'production',
-      },
+      env: packagedNextEnv,
       logPath: nextLogPath,
     });
   } else {

@@ -78,6 +78,8 @@ export interface DesktopSetupState {
 
 export interface BgaDesktopApi {
   platform: 'darwin' | 'win32' | 'linux';
+  /** Stage 6 Evaluation screen — never true in a packaged install. */
+  evalAllowed: boolean;
   getSetupState: () => Promise<DesktopSetupState>;
   saveDiagnostics: () => Promise<DiagnosticsSaveResult>;
   markSetupComplete: () => Promise<DesktopSetupState>;

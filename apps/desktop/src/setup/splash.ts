@@ -139,6 +139,19 @@ export function buildSplashHtml(options: SplashHtmlOptions): string {
   const body = escapeHtml(options.copy.body);
   const darkClass = options.dark ? ' class="dark"' : '';
   const insetPad = options.insetTitleBar === true ? ' padding-top: 2.5rem;' : '';
+  const insetDrag =
+    options.insetTitleBar === true
+      ? `
+    .title-drag {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 2.5rem;
+      -webkit-app-region: drag;
+    }
+    main { -webkit-app-region: no-drag; }`
+      : '';
+  const dragStrip =
+    options.insetTitleBar === true ? '<div class="title-drag" aria-hidden="true"></div>' : '';
   return `<!DOCTYPE html>
 <html lang="${options.locale}">
 <head>
@@ -156,7 +169,7 @@ export function buildSplashHtml(options: SplashHtmlOptions): string {
       background: #f8f9fa;
       color: #1a1b1e;
     }
-    body.dark { background: #1a1b1e; color: #f8f9fa; }
+    body.dark { background: #1a1b1e; color: #f8f9fa; }${insetDrag}
     main { max-width: 28rem; padding: 2rem; text-align: center; }
     h1 { font-size: 1.35rem; font-weight: 600; margin: 1rem 0 0.5rem; }
     p { margin: 0; line-height: 1.45; opacity: 0.82; }
@@ -180,6 +193,7 @@ export function buildSplashHtml(options: SplashHtmlOptions): string {
   </style>
 </head>
 <body${darkClass}>
+  ${dragStrip}
   <main role="status" aria-busy="true" aria-live="polite">
     <svg class="mark" viewBox="0 0 88 88" aria-hidden="true">
       <circle class="ring track" cx="44" cy="44" r="36"></circle>

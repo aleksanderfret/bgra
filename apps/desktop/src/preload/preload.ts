@@ -1,9 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { DesktopApi, DesktopSetupState, RuntimeProgress } from '../ipc/desktop-api';
 
+/** Main passes `--bga-eval-allowed` via `additionalArguments` (sandbox-safe). */
+const evalAllowed = process.argv.includes('--bga-eval-allowed');
+
 const api: DesktopApi = {
   platform:
     process.platform === 'win32' || process.platform === 'linux' ? process.platform : 'darwin',
+  evalAllowed,
   getSetupState: (): Promise<DesktopSetupState> => ipcRenderer.invoke('desktop:get-setup-state'),
   saveDiagnostics: (): Promise<{ path: string }> => ipcRenderer.invoke('desktop:save-diagnostics'),
   markSetupComplete: (): Promise<DesktopSetupState> =>

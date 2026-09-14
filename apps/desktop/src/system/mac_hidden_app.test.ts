@@ -1,10 +1,12 @@
 import {
+  chmodSync,
   existsSync,
   mkdtempSync,
   readFileSync,
   readlinkSync,
   realpathSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,6 +52,30 @@ describe('ensureMacHiddenCliApp', () => {
       });
       expect(existsSync(wrapped)).toBe(true);
       expect(readFileSync(wrapped, 'utf8')).toContain(JSON.stringify(target));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('binary-link places a real Mach-O file, not a shell script', () => {
+    const root = mkdtempSync(join(tmpdir(), 'bga-hidden-link-'));
+    const target = join(root, 'python-bin');
+    writeFileSync(target, 'fake-mach-o-payload', { mode: 0o755 });
+    try {
+      const wrapped = ensureMacHiddenCliApp({
+        userDataDir: root,
+        appFileName: 'BGAEngine.app',
+        bundleId: 'local.bga.engine-helper',
+        bundleName: 'BGA Engine',
+        executableName: 'BGAEngine',
+        targetBinary: target,
+        trampoline: 'binary-link',
+      });
+      expect(existsSync(wrapped)).toBe(true);
+      expect(readFileSync(wrapped, 'utf8')).toBe('fake-mach-o-payload');
+      expect(statSync(wrapped).isFile()).toBe(true);
+      expect(() => readlinkSync(wrapped)).toThrow();
+      chmodSync(wrapped, 0o755);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -1,12 +1,25 @@
-import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
+
+export type MacHiddenTrampoline = 'symlink' | 'binary-link' | 'exec-script';
 
 /**
  * macOS shows bare CLI binaries (python, uv) as a blinking black "exec" Dock icon.
  * Pointing the spawn at Contents/MacOS inside an LSUIElement .app avoids that.
  *
- * `exec-script` (not a symlink) keeps the venv: Python resolves packages from the
- * real binary path after exec. A symlink to python made site-packages disappear.
+ * Prefer `binary-link` (hardlink/copy of a real Mach-O) over `exec-script`: a
+ * shell-script CFBundleExecutable is itself shown as the black "exec" icon.
+ * `symlink` is fine when the target is already a self-contained Mach-O (uv).
  */
 export function ensureMacHiddenCliApp(options: {
   userDataDir: string;
@@ -15,7 +28,7 @@ export function ensureMacHiddenCliApp(options: {
   bundleName: string;
   executableName: string;
   targetBinary: string;
-  trampoline?: 'symlink' | 'exec-script';
+  trampoline?: MacHiddenTrampoline;
 }): string {
   const appRoot = join(options.userDataDir, 'helpers', options.appFileName);
   const macOsDir = join(appRoot, 'Contents', 'MacOS');
@@ -45,10 +58,13 @@ export function ensureMacHiddenCliApp(options: {
     'utf8',
   );
   rmSync(wrapped, { force: true });
-  if (options.trampoline === 'exec-script') {
+  const trampoline = options.trampoline ?? 'symlink';
+  if (trampoline === 'exec-script') {
     writeFileSync(wrapped, `#!/bin/bash\nexec ${JSON.stringify(options.targetBinary)} "$@"\n`, {
       mode: 0o755,
     });
+  } else if (trampoline === 'binary-link') {
+    linkMachO(options.targetBinary, wrapped);
   } else {
     symlinkSync(options.targetBinary, wrapped);
   }
@@ -58,3 +74,12 @@ export function ensureMacHiddenCliApp(options: {
   }
   return wrapped;
 }
+
+const linkMachO = (targetBinary: string, wrapped: string): void => {
+  const resolved = realpathSync(targetBinary);
+  try {
+    linkSync(resolved, wrapped);
+  } catch {
+    copyFileSync(resolved, wrapped);
+  }
+};

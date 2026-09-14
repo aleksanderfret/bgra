@@ -1,0 +1,15 @@
+/* Electron: hiddenInset has no native title bar — this strip is how the
+   player drags the window when it is focused. Keep above page overlays so
+   their full-screen layers do not steal the top inset. */
+.dragRegion {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  -webkit-app-region: drag;
+}
+
+.content {
+  -webkit-app-region: no-drag;
+}

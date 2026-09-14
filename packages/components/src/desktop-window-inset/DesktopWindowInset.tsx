@@ -3,6 +3,7 @@
 import { getDesktopApi } from '@bga/utils/desktop-bridge';
 import { Box } from '@mantine/core';
 import { type FC, type ReactNode, useSyncExternalStore } from 'react';
+import styles from './DesktopWindowInset.module.css';
 
 export interface DesktopWindowInsetProps {
   children: ReactNode;
@@ -37,7 +38,8 @@ export const DesktopWindowInset: FC<DesktopWindowInsetProps> = ({ children }) =>
         paddingTop: MAC_TITLE_INSET_PX,
       }}
     >
-      {children}
+      <div className={styles.dragRegion} style={{ height: MAC_TITLE_INSET_PX }} aria-hidden />
+      <div className={styles.content}>{children}</div>
     </Box>
   );
 };

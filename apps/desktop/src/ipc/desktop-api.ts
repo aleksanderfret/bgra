@@ -54,6 +54,8 @@ export interface UninstallPreview {
 
 export interface DesktopApi {
   platform: 'darwin' | 'win32' | 'linux';
+  /** Stage 6 Evaluation — never true when `app.isPackaged`. */
+  evalAllowed: boolean;
   getSetupState: () => Promise<DesktopSetupState>;
   saveDiagnostics: () => Promise<{ path: string }>;
   markSetupComplete: () => Promise<DesktopSetupState>;

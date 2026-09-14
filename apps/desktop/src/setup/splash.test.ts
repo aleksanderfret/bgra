@@ -135,6 +135,8 @@ describe('buildSplashHtml', () => {
       insetTitleBar: true,
     });
     expect(html).toContain('padding-top: 2.5rem');
+    expect(html).toContain('-webkit-app-region: drag');
+    expect(html).toContain('class="title-drag"');
   });
 });
 
