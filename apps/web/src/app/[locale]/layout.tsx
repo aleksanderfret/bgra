@@ -5,14 +5,26 @@ import { AssistantReadyGate } from '@bga/components/assistant-ready-gate';
 import { DesktopGate } from '@bga/components/desktop-gate';
 import { DesktopWindowInset } from '@bga/components/desktop-window-inset';
 import { LibraryCatchUpBar } from '@bga/components/library-catch-up-bar';
-import { ColorSchemeScript, MantineProvider, mantineHtmlProps } from '@mantine/core';
-import { Notifications } from '@mantine/notifications';
+import { mantineHtmlProps } from '@mantine/core';
 import type { Metadata } from 'next';
+import localFont from 'next/font/local';
 import { notFound } from 'next/navigation';
-import { DEFAULT_COLOR_SCHEME, theme } from '@/app/theme';
+import { MantineAppProvider } from '@/app/MantineAppProvider';
+import { DEFAULT_COLOR_SCHEME, getMantineColorSchemeBootScript } from '@/app/theme';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { getTranslation } from '@/i18n/server';
 import { isLocale, LOCALES } from '@/i18n/settings';
+
+const plusJakarta = localFont({
+  src: [
+    { path: '../../fonts/PlusJakartaSans-Regular.woff2', weight: '400', style: 'normal' },
+    { path: '../../fonts/PlusJakartaSans-Medium.woff2', weight: '500', style: 'normal' },
+    { path: '../../fonts/PlusJakartaSans-SemiBold.woff2', weight: '600', style: 'normal' },
+    { path: '../../fonts/PlusJakartaSans-Bold.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-plus-jakarta',
+  display: 'swap',
+});
 
 interface LocaleRouteParams {
   locale: string;
@@ -45,15 +57,19 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
   }
 
   return (
-    <html lang={locale} {...mantineHtmlProps}>
+    <html lang={locale} {...mantineHtmlProps} className={plusJakarta.variable}>
       <head>
         {/* Must run before first paint or a refresh flashes the wrong scheme. */}
-        <ColorSchemeScript defaultColorScheme={DEFAULT_COLOR_SCHEME} />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: pre-hydration color scheme boot (same as Mantine ColorSchemeScript)
+          dangerouslySetInnerHTML={{
+            __html: getMantineColorSchemeBootScript(DEFAULT_COLOR_SCHEME),
+          }}
+        />
       </head>
       <body>
         <I18nProvider locale={locale}>
-          <MantineProvider theme={theme} defaultColorScheme={DEFAULT_COLOR_SCHEME}>
-            <Notifications />
+          <MantineAppProvider>
             <DesktopGate locale={locale}>
               <DesktopWindowInset>
                 <AssistantReadyGate>
@@ -62,7 +78,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
                 </AssistantReadyGate>
               </DesktopWindowInset>
             </DesktopGate>
-          </MantineProvider>
+          </MantineAppProvider>
         </I18nProvider>
       </body>
     </html>

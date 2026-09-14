@@ -1,7 +1,7 @@
 import { MantineProvider } from '@mantine/core';
 import { render as testingLibraryRender } from '@testing-library/react';
 import type { FC, ReactNode } from 'react';
-import { DEFAULT_COLOR_SCHEME, theme } from '@/app/theme';
+import { cssVariablesResolver, DEFAULT_COLOR_SCHEME, theme } from '@/app/theme';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/settings';
 
@@ -16,7 +16,12 @@ interface RenderWrapperProps {
 
 const TestProviders: FC<TestProvidersProps> = ({ children, locale }) => (
   <I18nProvider locale={locale}>
-    <MantineProvider theme={theme} defaultColorScheme={DEFAULT_COLOR_SCHEME} env="test">
+    <MantineProvider
+      theme={theme}
+      cssVariablesResolver={cssVariablesResolver}
+      defaultColorScheme={DEFAULT_COLOR_SCHEME}
+      env="test"
+    >
       {children}
     </MantineProvider>
   </I18nProvider>

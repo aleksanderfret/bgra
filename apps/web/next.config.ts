@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import type { NextConfig } from 'next';
 
-// Mantine ships inline styles and `ColorSchemeScript` is an inline script, so
-// a blocking policy would need nonces first. Report-only records what a strict
-// policy would break; tightening it belongs with the HTTPS work in stage 5.
+// Mantine ships inline styles and the locale layout emits an inline color-scheme
+// boot script (same role as Mantine ColorSchemeScript), so a blocking policy
+// would need nonces first. Report-only records what a strict policy would break;
+// tightening it belongs with the HTTPS work in stage 5.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",

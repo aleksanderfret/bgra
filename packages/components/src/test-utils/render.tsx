@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, type Locale } from '@bga/utils/locale';
 import { I18nProvider } from '@bga-web-i18n/I18nProvider';
-import { DEFAULT_COLOR_SCHEME, theme } from '@bga-web-theme';
+import { cssVariablesResolver, DEFAULT_COLOR_SCHEME, theme } from '@bga-web-theme';
 import { MantineProvider } from '@mantine/core';
 import {
   act,
@@ -25,7 +25,12 @@ interface RenderWrapperProps {
 
 const TestProviders: FC<TestProvidersProps> = ({ children, locale }) => (
   <I18nProvider locale={locale}>
-    <MantineProvider theme={theme} defaultColorScheme={DEFAULT_COLOR_SCHEME} env="test">
+    <MantineProvider
+      theme={theme}
+      cssVariablesResolver={cssVariablesResolver}
+      defaultColorScheme={DEFAULT_COLOR_SCHEME}
+      env="test"
+    >
       {children}
     </MantineProvider>
   </I18nProvider>
