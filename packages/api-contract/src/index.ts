@@ -1,4 +1,9 @@
 export {
+  createEvalEventDecoder,
+  type EvalEventDecoder,
+  isEvalEvent,
+} from './eval-event-stream';
+export {
   type AssistantEventDecoder,
   createAssistantEventDecoder,
   isAssistantEvent,
@@ -9,6 +14,11 @@ export {
   isIngestEvent,
 } from './ingest-event-stream';
 export {
+  createSseJsonDecoder,
+  type SseInvalidHandler,
+  type SseJsonDecoder,
+} from './sse-json-decoder';
+export {
   type AnswerMode,
   type AskRequest,
   type AssistantEvent,
@@ -17,6 +27,18 @@ export {
   type DocumentKind,
   type EnsureVoiceRequest,
   type EnsureVoiceResponse,
+  type EvalEvent,
+  type EvalExpect,
+  type EvalGroup,
+  type EvalQuestion,
+  type EvalQuestionChecks,
+  type EvalQuestionResult,
+  type EvalRunRecord,
+  type EvalRunRequest,
+  type EvalRunSummary,
+  type EvalSet,
+  type EvalSetSummary,
+  type EvalStatusResponse,
   GAME_ID_PATTERN,
   type GameCatalogueItem,
   type GameDocumentSummary,

@@ -4,7 +4,7 @@
   "private": true,
   "description": "Turborepo wrapper around the Python engine; every script delegates to uv",
   "scripts": {
-    "dev": "node ./scripts/sync-venv.mjs && uv run uvicorn rag_engine.main:app --reload --port 8000",
+    "dev": "node ./scripts/sync-venv.mjs && BGA_EVAL_ENABLED=1 uv run uvicorn rag_engine.main:app --reload --port 8000",
     "build": "node ./scripts/sync-venv.mjs",
     "test": "uv run python -m pytest -q",
     "typecheck": "uv run python -m mypy",

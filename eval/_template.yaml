@@ -1,0 +1,11 @@
+# Copy to eval/<gameId>.yaml and edit. gameId must match the file name stem.
+gameId: your-game-id
+title: Your game title
+questions:
+  - id: sample-rule
+    group: in_book
+    question: Sample question about a rule?
+    expect: answer
+    pages: [1]
+    reference: Short correct answer in your words.
+    mustInclude: []

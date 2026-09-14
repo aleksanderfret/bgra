@@ -5,6 +5,7 @@ import {
   responseHeadersFromEngine,
   routeKind,
 } from '@bga/utils/engine-proxy';
+import { mayProxyEval } from '@bga/utils/eval-access';
 import type { NextRequest } from 'next/server';
 
 const ENGINE_URL = process.env.RAG_ENGINE_URL ?? 'http://127.0.0.1:8000';
@@ -38,6 +39,11 @@ interface EngineFetchInit extends RequestInit {
 
 const proxy = async (request: NextRequest, segments: string[]): Promise<Response> => {
   assertMayReachEngine(request);
+
+  // Stage 6: production web blocks; unpackaged desktop sets BGA_EVAL_ENABLED.
+  if (segments[0] === 'eval' && !mayProxyEval()) {
+    return engineError('eval_disabled', 'Evaluation is not available in this build.', 404);
+  }
 
   const kind = routeKind(segments);
   const target = engineTarget(ENGINE_URL, segments, request.nextUrl.search);
@@ -84,6 +90,11 @@ export async function GET(request: NextRequest, context: RouteContext): Promise<
 }
 
 export async function POST(request: NextRequest, context: RouteContext): Promise<Response> {
+  const { path } = await context.params;
+  return proxy(request, path);
+}
+
+export async function PUT(request: NextRequest, context: RouteContext): Promise<Response> {
   const { path } = await context.params;
   return proxy(request, path);
 }

@@ -266,3 +266,97 @@ IngestEvent = Annotated[
     IngestProgressEvent | IngestDoneEvent | ErrorEvent,
     Field(discriminator="type"),
 ]
+
+
+EvalGroup = Literal["in_book", "out_of_book", "pl_en", "cross_game", "poison"]
+EvalExpect = Literal["answer", "refuse"]
+
+
+class EvalQuestion(WireModel):
+    id: str
+    group: EvalGroup
+    question: str
+    expect: EvalExpect
+    pages: list[int] | None = None
+    reference: str | None = None
+    must_include: list[str] = Field(default_factory=list)
+    must_not_include: list[str] = Field(default_factory=list)
+    expansion_ids: list[str] = Field(default_factory=list)
+
+
+class EvalSet(WireModel):
+    game_id: str = Field(pattern=GAME_ID_PATTERN)
+    title: str
+    questions: list[EvalQuestion]
+
+
+class EvalSetSummary(WireModel):
+    game_id: str = Field(pattern=GAME_ID_PATTERN)
+    title: str
+
+
+class EvalStatusResponse(WireModel):
+    enabled: bool
+
+
+class EvalRunRequest(WireModel):
+    game_id: str = Field(pattern=GAME_ID_PATTERN)
+    judge: bool = False
+
+
+class EvalQuestionChecks(WireModel):
+    retrieval: bool | None = None
+    agreement: bool
+    refusal: bool | None = None
+    cross_game_ok: bool | None = None
+    detail: list[str] = Field(default_factory=list)
+
+
+class EvalRunSummary(WireModel):
+    retrieval: float
+    agreement: float
+    refusals: float
+    total: int
+    passed: int
+
+
+class EvalQuestionResult(WireModel):
+    id: str
+    passed: bool = Field(alias="pass")
+    checks: EvalQuestionChecks
+
+
+class EvalRunRecord(WireModel):
+    run_id: str
+    game_id: str = Field(pattern=GAME_ID_PATTERN)
+    started_at: str
+    finished_at: str
+    judge: bool
+    summary: EvalRunSummary
+    questions: list[EvalQuestionResult]
+
+
+class EvalProgressEvent(WireModel):
+    type: Literal["eval_progress"] = "eval_progress"
+    index: int
+    total: int
+    question_id: str
+
+
+class EvalQuestionDoneEvent(WireModel):
+    type: Literal["eval_question_done"] = "eval_question_done"
+    question_id: str
+    passed: bool = Field(alias="pass")
+    checks: EvalQuestionChecks
+
+
+class EvalDoneEvent(WireModel):
+    type: Literal["eval_done"] = "eval_done"
+    run_id: str
+    summary: EvalRunSummary
+
+
+EvalEvent = Annotated[
+    EvalProgressEvent | EvalQuestionDoneEvent | EvalDoneEvent | ErrorEvent,
+    Field(discriminator="type"),
+]

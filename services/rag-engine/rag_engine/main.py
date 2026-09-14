@@ -19,6 +19,7 @@ from .ingest.registry import load_games
 from .mac_dock import hide_cli_from_macos_dock
 from .retrieval.service import try_load
 from .routers import ask, games, health, ingest, lesson, speech
+from .routers import eval as eval_router
 from .settings import Settings, ensure_storage_writable, get_settings
 
 logger = logging.getLogger(__name__)
@@ -217,6 +218,7 @@ def create_app() -> FastAPI:
     app.include_router(ask.router)
     app.include_router(lesson.router)
     app.include_router(speech.router)
+    app.include_router(eval_router.router)
 
     app.mount(
         "/static/assets",

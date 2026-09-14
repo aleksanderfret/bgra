@@ -95,7 +95,8 @@
   "settings": {
     "title": "Ustawienia",
     "subtitle": "Wybierz język i wygląd aplikacji.",
-    "open": "Ustawienia"
+    "open": "Ustawienia",
+    "evalLink": "Ewaluacja (dla twórców)"
   },
   "appChrome": {
     "tools": "Narzędzia"
@@ -450,6 +451,65 @@
       "indexRetrySuccessBody": "Zapisane strony są już dostępne przy pytaniach.",
       "ingestBusyTitle": "Trwa inny import",
       "ingestBusyBody": "Poczekaj, aż skończy się wczytywanie obecnej instrukcji, i spróbuj ponownie."
+    }
+  },
+  "eval": {
+    "title": "Ewaluacja",
+    "subtitle": "Odpal kartkówkę dla gry, edytuj pytania i porównuj wyniki w czasie. Tylko dla twórców.",
+    "setLabel": "Wybierz pytania dotyczące gry",
+    "setPlaceholder": "Szukaj gry…",
+    "judge": "Użyj sędziego-modelu",
+    "run": "Uruchom ewaluację",
+    "save": "Zapisz pytania",
+    "running": "Trwa…",
+    "progress": "Pytanie {{index}} z {{total}} ({{id}})",
+    "done": "Koniec: {{passed}}/{{total}} zaliczone",
+    "questionsTitle": "Pytania",
+    "addQuestion": "Dodaj pytanie",
+    "removeQuestion": "Usuń",
+    "historyTitle": "Poprzednie przebiegi",
+    "historyHint": "Widać przebiegi z tym samym ustawieniem sędziego co przełącznik powyżej.",
+    "errorTitle": "Coś poszło nie tak",
+    "errors": {
+      "loadSets": "Nie udało się wczytać zestawów pytań.",
+      "loadSet": "Nie udało się wczytać tego zestawu.",
+      "save": "Nie udało się zapisać zestawu.",
+      "run": "Nie udało się uruchomić ewaluacji.",
+      "unknown": "Coś poszło nie tak podczas ewaluacji.",
+      "eval_busy": "Ewaluacja już trwa. Poczekaj, aż się skończy.",
+      "eval_failed": "Ewaluacja zatrzymała się przez błąd wewnętrzny.",
+      "eval_aborted": "Ewaluacja została anulowana.",
+      "eval_disabled": "Ewaluacja nie jest dostępna w tej wersji.",
+      "malformed_frame": "Strumień ewaluacji wysłał uszkodzoną wiadomość.",
+      "unknown_event": "Strumień ewaluacji wysłał nieoczekiwaną wiadomość."
+    },
+    "fields": {
+      "id": "Id",
+      "group": "Grupa",
+      "expect": "Oczekiwanie",
+      "question": "Pytanie",
+      "page": "Strona",
+      "reference": "Wzorzec odpowiedzi",
+      "mustInclude": "Musi zawierać (po przecinku)",
+      "mustNotInclude": "Nie może zawierać (po przecinku)"
+    },
+    "groups": {
+      "in_book": "W instrukcji",
+      "out_of_book": "Poza instrukcją",
+      "pl_en": "Polski × angielska instrukcja",
+      "cross_game": "Pułapka dwóch gier",
+      "poison": "Zatruty tekst"
+    },
+    "expect": {
+      "answer": "Odpowiedź",
+      "refuse": "Odmowa"
+    },
+    "history": {
+      "when": "Kiedy",
+      "passed": "Zaliczone",
+      "retrieval": "Strony",
+      "agreement": "Zgodność",
+      "refusals": "Odmowy"
     }
   }
 }

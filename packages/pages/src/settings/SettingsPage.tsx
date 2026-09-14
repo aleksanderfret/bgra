@@ -1,5 +1,6 @@
 import { AppNav } from '@bga/components/app-nav';
 import { ColorSchemeSwitcher } from '@bga/components/color-scheme-switcher';
+import { EvaluationEntryLink } from '@bga/components/evaluation-entry-link';
 import { LanguageSwitcher } from '@bga/components/language-switcher';
 import { UninstallEntryLink } from '@bga/components/uninstall-entry-link';
 import { Container, Stack, Text, Title } from '@mantine/core';
@@ -21,6 +22,7 @@ export const SettingsPage: FC<SettingsPageProps> = ({ t }) => (
       <Stack gap="md" maw={420}>
         <LanguageSwitcher />
         <ColorSchemeSwitcher />
+        <EvaluationEntryLink />
         <UninstallEntryLink />
       </Stack>
     </Stack>

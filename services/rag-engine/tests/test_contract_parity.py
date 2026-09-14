@@ -274,3 +274,53 @@ def test_ensure_voice_response_fields_match() -> None:
     python_fields = {to_camel(name) for name in EnsureVoiceResponse.model_fields}
 
     assert ts_fields == python_fields
+
+
+def test_eval_set_fields_match() -> None:
+    from rag_engine.contract import EvalSet
+
+    ts_fields = _interface_fields(_source(), "EvalSet")
+    python_fields = {to_camel(name) for name in EvalSet.model_fields}
+
+    assert ts_fields == python_fields
+
+
+def test_eval_question_fields_match() -> None:
+    from rag_engine.contract import EvalQuestion
+
+    ts_fields = _interface_fields(_source(), "EvalQuestion")
+    python_fields = {to_camel(name) for name in EvalQuestion.model_fields}
+
+    assert ts_fields == python_fields
+
+
+def test_eval_run_request_fields_match() -> None:
+    from rag_engine.contract import EvalRunRequest
+
+    ts_fields = _interface_fields(_source(), "EvalRunRequest")
+    python_fields = {to_camel(name) for name in EvalRunRequest.model_fields}
+
+    assert ts_fields == python_fields
+
+
+def test_every_eval_event_exists_on_both_sides() -> None:
+    from rag_engine.contract import EvalEvent
+
+    block = _declaration(_source(), "export type EvalEvent =")
+    ts_events = set(re.findall(r"type:\s*'([^']+)'", block))
+
+    union = get_args(EvalEvent)[0]
+    python_events = {
+        get_args(member.model_fields["type"].annotation)[0] for member in get_args(union)
+    }
+
+    assert ts_events == python_events
+
+
+def test_eval_groups_match() -> None:
+    from typing import get_args as ga
+
+    from rag_engine.contract import EvalGroup
+
+    ts_groups = _quoted(_declaration(_source(), "export type EvalGroup ="))
+    assert ts_groups == set(ga(EvalGroup))

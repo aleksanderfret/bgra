@@ -112,6 +112,12 @@ class Settings(BaseSettings):
 
     storage_dir: Path = SERVICE_ROOT / "storage"
 
+    #: Versioned eval YAML sets (repo-root `eval/` by default). Not under storage.
+    eval_dir: Path = SERVICE_ROOT.parent.parent / "eval"
+
+    #: Dev-only Stage 6 APIs. Packaged desktop must never set this.
+    eval_enabled: bool = False
+
     #: Hybrid search keeps this many candidates for the cross-encoder. Lower
     #: values cut ranking latency; the answer still uses retrieval_top_k passages.
     retrieval_candidates: int = Field(default=15, ge=1)

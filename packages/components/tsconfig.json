@@ -12,5 +12,5 @@
       "@bga-web-theme": ["../../apps/web/src/app/theme.ts"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts"]
 }

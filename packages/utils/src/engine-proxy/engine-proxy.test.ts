@@ -20,6 +20,8 @@ describe('routeKind', () => {
     expect(routeKind(['ingest', 'pdf'])).toBe('stream');
     expect(routeKind(['ingest', 'reindex'])).toBe('long');
     expect(routeKind(['speech', 'ensure-voice'])).toBe('long');
+    expect(routeKind(['eval', 'run'])).toBe('stream');
+    expect(routeKind(['eval', 'sets'])).toBe('api');
     expect(routeKind([])).toBe('api');
   });
 });

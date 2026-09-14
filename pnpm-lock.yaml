@@ -263,12 +263,18 @@ importers:
       '@bga/components':
         specifier: workspace:*
         version: link:../components
+      '@bga/utils':
+        specifier: workspace:*
+        version: link:../utils
       '@mantine/core':
         specifier: 9.6.0
         version: 9.6.0(@mantine/hooks@9.6.0(react@19.2.8))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       i18next:
         specifier: 26.4.1
         version: 26.4.1(typescript@7.0.2)
+      next:
+        specifier: 16.3.4
+        version: 16.3.4(@types/node@26.4.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react:
         specifier: 19.2.8
         version: 19.2.8

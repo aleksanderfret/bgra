@@ -95,7 +95,8 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Choose the language and look of the app.",
-    "open": "Settings"
+    "open": "Settings",
+    "evalLink": "Evaluation (developers)"
   },
   "appChrome": {
     "tools": "Tools"
@@ -450,6 +451,65 @@
       "indexRetrySuccessBody": "The saved pages are now available for questions.",
       "ingestBusyTitle": "Another import is running",
       "ingestBusyBody": "Wait until the current rulebook finishes, then try again."
+    }
+  },
+  "eval": {
+    "title": "Evaluation",
+    "subtitle": "Run the quiz for a game, edit questions, and compare scores over time. Developers only.",
+    "setLabel": "Choose questions for the game",
+    "setPlaceholder": "Search for a game…",
+    "judge": "Use model judge",
+    "run": "Run evaluation",
+    "save": "Save questions",
+    "running": "Running…",
+    "progress": "Question {{index}} of {{total}} ({{id}})",
+    "done": "Finished: {{passed}}/{{total}} passed",
+    "questionsTitle": "Questions",
+    "addQuestion": "Add question",
+    "removeQuestion": "Remove",
+    "historyTitle": "Previous runs",
+    "historyHint": "Showing runs with the same judge setting as the toggle above.",
+    "errorTitle": "Something went wrong",
+    "errors": {
+      "loadSets": "Could not load question sets.",
+      "loadSet": "Could not load this question set.",
+      "save": "Could not save the question set.",
+      "run": "Could not run the evaluation.",
+      "unknown": "Something went wrong with the evaluation.",
+      "eval_busy": "An evaluation is already running. Wait for it to finish.",
+      "eval_failed": "The evaluation stopped because of an internal error.",
+      "eval_aborted": "The evaluation was cancelled.",
+      "eval_disabled": "Evaluation is not available in this build.",
+      "malformed_frame": "The evaluation stream sent a bad message.",
+      "unknown_event": "The evaluation stream sent an unexpected message."
+    },
+    "fields": {
+      "id": "Id",
+      "group": "Group",
+      "expect": "Expected",
+      "question": "Question",
+      "page": "Page",
+      "reference": "Reference answer",
+      "mustInclude": "Must include (comma-separated)",
+      "mustNotInclude": "Must not include (comma-separated)"
+    },
+    "groups": {
+      "in_book": "In the rulebook",
+      "out_of_book": "Outside the rulebook",
+      "pl_en": "Polish × English rulebook",
+      "cross_game": "Cross-game trap",
+      "poison": "Poisoned text"
+    },
+    "expect": {
+      "answer": "Answer",
+      "refuse": "Refuse"
+    },
+    "history": {
+      "when": "When",
+      "passed": "Passed",
+      "retrieval": "Pages",
+      "agreement": "Agreement",
+      "refusals": "Refusals"
     }
   }
 }

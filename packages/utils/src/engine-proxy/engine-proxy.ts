@@ -36,6 +36,9 @@ export const routeKind = (segments: string[]): EngineRouteKind => {
     case 'speech':
       // Piper download can take minutes on first language switch.
       return 'long';
+    case 'eval':
+      // A full quiz can outlast the short JSON timeout; progress is SSE.
+      return segments[1] === 'run' ? 'stream' : 'api';
     default:
       return 'api';
   }

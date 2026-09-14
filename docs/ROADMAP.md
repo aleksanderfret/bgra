@@ -631,6 +631,9 @@ switching language prepares the matching Piper voice in the app.
 **Goal:** being able to tell whether a change improved quality. The most important stage
 for the credibility of the whole thing.
 
+Plan: [`docs/superpowers/plans/2026-09-14-stage-6-evaluation.md`](superpowers/plans/2026-09-14-stage-6-evaluation.md).
+Spec: [`docs/superpowers/specs/2026-09-14-stage-6-evaluation-design.md`](superpowers/specs/2026-09-14-stage-6-evaluation-design.md).
+
 - `eval/<gameId>.yaml`: 30–50 questions with the correct answer and page number
 - A separate group of questions **outside** the rulebook, where the correct answer is a
   refusal
@@ -643,6 +646,8 @@ for the credibility of the whole thing.
 - `uv run python -m rag_engine.eval` reports retrieval accuracy, answer agreement and the
   share of correct refusals
 - The result is recorded historically, so a regression is visible
+- Dev-only Evaluation screen (Settings link): edit questions, run, compare history.
+  Production web and packaged desktop never expose it.
 
 **Acceptance:** changing a prompt or a chunk size produces a number by which quality rose
 or fell.
@@ -806,7 +811,6 @@ so the app is fully useful on this computer before anyone opens the home network
 - With HTTPS in place, the report-only CSP becomes enforcing, and `Strict-Transport-
   Security` is added. Mantine's inline styles and `ColorSchemeScript` need nonces first,
   which is why the policy is only recording today
-
 **Acceptance:** the microphone works on the tablet, not only on the Mac; a request
 from the tablet without credentials is refused by the proxy.
 

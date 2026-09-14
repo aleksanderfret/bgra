@@ -548,7 +548,18 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
     BGA_MODEL_PROFILE: process.env.BGA_MODEL_PROFILE ?? profileEnv,
     HF_HOME: join(app.getPath('userData'), 'hf-cache'),
     ...(options.skipRetrievalWarm ? { BGA_SKIP_RETRIEVAL_WARM: '1' } : {}),
+    // Stage 6: never enable eval in a packaged install, even if the shell has the var.
+    ...(app.isPackaged
+      ? {}
+      : {
+          BGA_EVAL_ENABLED: '1',
+          BGA_EVAL_DIR: join(root, 'eval'),
+        }),
   };
+  if (app.isPackaged) {
+    delete engineEnv.BGA_EVAL_ENABLED;
+    delete engineEnv.BGA_EVAL_DIR;
+  }
 
   let engineCommand = uvCommandForSpawn(uvPath);
   let engineArgList = engineArgs(enginePort);
@@ -592,6 +603,8 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
       RAG_ENGINE_URL: `http://127.0.0.1:${enginePort}`,
       NODE_ENV: 'production',
     };
+    delete packagedNextEnv.BGA_EVAL_ENABLED;
+    delete packagedNextEnv.BGA_EVAL_DIR;
 
     nextProcess = spawnLogged({
       label: 'next',
@@ -634,6 +647,7 @@ async function startBackend(options: { skipRetrievalWarm: boolean }): Promise<vo
         PORT: String(webPort),
         RAG_ENGINE_URL: `http://127.0.0.1:${enginePort}`,
         NODE_ENV: 'production',
+        BGA_EVAL_ENABLED: '1',
       },
       logPath: nextLogPath,
     });
@@ -897,6 +911,8 @@ function createWindow(): Promise<void> {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Sandboxed preload cannot import `app`; main decides eval allowance.
+      additionalArguments: app.isPackaged ? [] : ['--bga-eval-allowed'],
     },
   });
 

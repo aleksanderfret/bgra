@@ -232,3 +232,78 @@ export type IngestEvent =
     }
   | { type: 'ingest_done'; game: GameSummary }
   | { type: 'error'; code: string; message: string };
+
+/** Stage 6 — question groups in an eval YAML set. */
+export type EvalGroup = 'in_book' | 'out_of_book' | 'pl_en' | 'cross_game' | 'poison';
+
+export type EvalExpect = 'answer' | 'refuse';
+
+export interface EvalQuestion {
+  id: string;
+  group: EvalGroup;
+  question: string;
+  expect: EvalExpect;
+  pages?: number[];
+  reference?: string;
+  mustInclude?: string[];
+  mustNotInclude?: string[];
+  expansionIds?: string[];
+}
+
+export interface EvalSet {
+  gameId: string;
+  title: string;
+  questions: EvalQuestion[];
+}
+
+export interface EvalSetSummary {
+  gameId: string;
+  title: string;
+}
+
+export interface EvalStatusResponse {
+  enabled: boolean;
+}
+
+export interface EvalRunRequest {
+  gameId: string;
+  judge?: boolean;
+}
+
+export interface EvalQuestionChecks {
+  retrieval: boolean | null;
+  agreement: boolean;
+  refusal: boolean | null;
+  crossGameOk: boolean | null;
+  detail: string[];
+}
+
+export interface EvalRunSummary {
+  retrieval: number;
+  agreement: number;
+  refusals: number;
+  total: number;
+  passed: number;
+}
+
+export interface EvalQuestionResult {
+  id: string;
+  pass: boolean;
+  checks: EvalQuestionChecks;
+}
+
+export interface EvalRunRecord {
+  runId: string;
+  gameId: string;
+  startedAt: string;
+  finishedAt: string;
+  judge: boolean;
+  summary: EvalRunSummary;
+  questions: EvalQuestionResult[];
+}
+
+export type EvalEvent =
+  | { type: 'eval_progress'; index: number; total: number; questionId: string }
+  | { type: 'eval_question_done'; questionId: string; pass: boolean; checks: EvalQuestionChecks }
+  | { type: 'eval_done'; runId: string; summary: EvalRunSummary }
+  | { type: 'error'; code: string; message: string };
