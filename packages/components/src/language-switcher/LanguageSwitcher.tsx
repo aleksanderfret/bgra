@@ -43,11 +43,10 @@ export const LanguageSwitcher: FC = () => {
 
   return (
     <Stack gap={4}>
-      <Text id={labelId} size="xs" fw={500} component="span">
+      <Text id={labelId} size="sm" fw={500} component="span">
         {t('language.label')}
       </Text>
       <SegmentedControl
-        size="xs"
         aria-labelledby={labelId}
         value={active}
         onChange={handleLocaleChange}

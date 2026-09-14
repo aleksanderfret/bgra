@@ -452,9 +452,9 @@ export const PdfDropZone: FC = () => {
       {...props}
       type="button"
       variant="light"
-      size="sm"
       loading={busy}
       disabled={controlsDisabled}
+      mih={44}
     >
       {t('pdfImport.drop.chooseFile')}
     </Button>
@@ -582,16 +582,16 @@ export const PdfDropZone: FC = () => {
 
         <Fieldset legend={t('pdfImport.drop.legend')} variant="filled">
           <Paper
-            withBorder
-            p="md"
-            radius="md"
+            p="lg"
+            radius="sm"
+            shadow="sm"
             aria-labelledby={dropTitleId}
             aria-describedby={dropHintId}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={onDrop}
-            bg={dragging ? 'var(--mantine-color-teal-light)' : undefined}
-            style={{ minHeight: 120, cursor: controlsDisabled ? 'not-allowed' : 'copy' }}
+            bg={dragging ? 'var(--mantine-color-navy-light)' : undefined}
+            style={{ minHeight: '12rem', cursor: controlsDisabled ? 'not-allowed' : 'copy' }}
           >
             <Stack gap="sm">
               <Text id={dropTitleId} fw={600}>
@@ -683,10 +683,10 @@ export const PdfDropZone: FC = () => {
               <Button
                 type="button"
                 variant="light"
-                size="sm"
                 loading={busy}
                 disabled={!importAllowed}
                 onClick={handleRetryIndex}
+                mih={44}
               >
                 {t('pdfImport.error.indexFailedRetry')}
               </Button>

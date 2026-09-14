@@ -232,7 +232,7 @@ export const GamePicker: FC<GamePickerProps> = ({
             <Group gap={4} wrap="nowrap">
               {showClear ? (
                 <CloseButton
-                  size="sm"
+                  size="md"
                   aria-label={t('gamePicker.clear')}
                   onMouseDown={(event) => {
                     event.preventDefault();

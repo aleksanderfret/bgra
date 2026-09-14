@@ -1,7 +1,6 @@
-import { AppNav } from '@bga/components/app-nav';
 import { EngineReadinessBanner } from '@bga/components/engine-readiness-banner';
 import { PdfDropZone } from '@bga/components/pdf-drop-zone';
-import { Container, Stack, Text, Title } from '@mantine/core';
+import { Stack, Text, Title } from '@mantine/core';
 import type { TFunction } from 'i18next';
 import type { FC } from 'react';
 
@@ -10,15 +9,12 @@ export interface RulebooksPageProps {
 }
 
 export const RulebooksPage: FC<RulebooksPageProps> = ({ t }) => (
-  <Container size="md" py="xl">
-    <Stack gap="xl">
-      <AppNav />
-      <EngineReadinessBanner />
-      <Stack gap={4}>
-        <Title order={1}>{t('rulebooks.title')}</Title>
-        <Text c="dimmed">{t('rulebooks.subtitle')}</Text>
-      </Stack>
-      <PdfDropZone />
+  <Stack gap="xl" maw={960} mx="auto" py="lg" px="md" w="100%">
+    <EngineReadinessBanner />
+    <Stack gap={4}>
+      <Title order={1}>{t('rulebooks.title')}</Title>
+      <Text c="dimmed">{t('rulebooks.subtitle')}</Text>
     </Stack>
-  </Container>
+    <PdfDropZone />
+  </Stack>
 );

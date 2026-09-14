@@ -2,7 +2,7 @@
 
 import { AnswerPanel } from '@bga/components/answer-panel';
 import type { ThreadExchange } from '@bga/utils/conversation-thread';
-import { Stack, Text } from '@mantine/core';
+import { Paper, Stack, Text } from '@mantine/core';
 import { type FC, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -16,13 +16,15 @@ interface ThreadTurnProps {
 }
 
 const ThreadTurn: FC<ThreadTurnProps> = ({ exchange, playerLabel }) => (
-  <Stack gap="xs">
-    <Text size="sm" c="dimmed">
-      {playerLabel}
-    </Text>
-    <Text fw={600}>{exchange.question}</Text>
-    <AnswerPanel state={exchange.answer} live={exchange.answer.isStreaming} />
-  </Stack>
+  <Paper p="lg" radius="sm" shadow="sm">
+    <Stack gap="sm">
+      <Text size="sm" c="dimmed">
+        {playerLabel}
+      </Text>
+      <Text fw={600}>{exchange.question}</Text>
+      <AnswerPanel state={exchange.answer} live={exchange.answer.isStreaming} />
+    </Stack>
+  </Paper>
 );
 
 export const ConversationLog: FC<ConversationLogProps> = ({ exchanges }) => {

@@ -16,7 +16,17 @@ import {
   selectExchanges,
 } from '@bga/utils/conversation-thread';
 import { loadReadAloudPreference, saveReadAloudPreference } from '@bga/utils/voice-prefs';
-import { Button, Checkbox, Fieldset, Group, Stack, Switch, Text, Textarea } from '@mantine/core';
+import {
+  Button,
+  Checkbox,
+  Fieldset,
+  Group,
+  Paper,
+  Stack,
+  Switch,
+  Text,
+  Textarea,
+} from '@mantine/core';
 import {
   type ChangeEvent,
   type FC,
@@ -29,6 +39,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import classes from './RulesChat.module.css';
 
 interface ExpansionCheckboxProps {
   expansionId: string;
@@ -319,46 +330,54 @@ export const RulesChat: FC = () => {
     micHint = t('rulesChat.voice.recordingEmpty');
   }
 
+  const handleReadAloudSwitch = (event: ChangeEvent<HTMLInputElement>): void => {
+    handleReadAloudChange(event.currentTarget.checked);
+  };
+
   return (
     <form onSubmit={onSubmit} aria-label={t('rulesChat.formLabel')}>
       <Stack gap="lg">
-        <Fieldset legend={t('rulesChat.game.label')} variant="filled">
-          <GamePicker
-            description={t('rulesChat.game.description')}
-            value={gameId}
-            onChange={onBaseGameChange}
-            locale={locale}
-            games={games}
-            basesOnly
-            disabled={games === null || baseGames.length === 0 || picksLocked}
-            placeholder={t('rulesChat.game.placeholder')}
-            aria-describedby={expansionsCleared ? expansionsStatusId : undefined}
-          />
-          {expansionsCleared && (
-            <Text id={expansionsStatusId} size="sm" c="dimmed" role="status" aria-live="polite">
-              {t('rulesChat.expansions.cleared')}
-            </Text>
-          )}
-        </Fieldset>
+        <Paper p="lg" radius="sm" shadow="sm">
+          <Fieldset legend={t('rulesChat.game.label')} variant="unstyled">
+            <GamePicker
+              description={t('rulesChat.game.description')}
+              value={gameId}
+              onChange={onBaseGameChange}
+              locale={locale}
+              games={games}
+              basesOnly
+              disabled={games === null || baseGames.length === 0 || picksLocked}
+              placeholder={t('rulesChat.game.placeholder')}
+              aria-describedby={expansionsCleared ? expansionsStatusId : undefined}
+            />
+            {expansionsCleared && (
+              <Text id={expansionsStatusId} size="sm" c="dimmed" role="status" aria-live="polite">
+                {t('rulesChat.expansions.cleared')}
+              </Text>
+            )}
+          </Fieldset>
+        </Paper>
 
         {expansionsForBase.length > 0 && (
-          <Fieldset legend={t('rulesChat.expansions.legend')} variant="filled">
-            <Stack gap="xs">
-              <Text size="sm" c="dimmed">
-                {t('rulesChat.expansions.description')}
-              </Text>
-              {expansionsForBase.map((expansion) => (
-                <ExpansionCheckbox
-                  key={expansion.gameId}
-                  expansionId={expansion.gameId}
-                  title={expansion.title}
-                  checked={expansionIds.includes(expansion.gameId)}
-                  disabled={picksLocked}
-                  onToggle={toggleExpansion}
-                />
-              ))}
-            </Stack>
-          </Fieldset>
+          <Paper p="lg" radius="sm" shadow="sm">
+            <Fieldset legend={t('rulesChat.expansions.legend')} variant="unstyled">
+              <Stack gap="xs">
+                <Text size="sm" c="dimmed">
+                  {t('rulesChat.expansions.description')}
+                </Text>
+                {expansionsForBase.map((expansion) => (
+                  <ExpansionCheckbox
+                    key={expansion.gameId}
+                    expansionId={expansion.gameId}
+                    title={expansion.title}
+                    checked={expansionIds.includes(expansion.gameId)}
+                    disabled={picksLocked}
+                    onToggle={toggleExpansion}
+                  />
+                ))}
+              </Stack>
+            </Fieldset>
+          </Paper>
         )}
 
         <ConversationLog exchanges={screenExchanges} />
@@ -367,60 +386,65 @@ export const RulesChat: FC = () => {
           <AnswerPanel state={voiceFailure} />
         )}
 
-        <Textarea
-          label={t('rulesChat.question.label')}
-          placeholder={t('rulesChat.question.placeholder')}
-          value={question}
-          onChange={handleQuestionChange}
-          onKeyDown={onTextareaKeyDown}
-          autosize
-          minRows={2}
-        />
+        <div className={classes.composer}>
+          <Stack gap="md">
+            <Textarea
+              label={t('rulesChat.question.label')}
+              placeholder={t('rulesChat.question.placeholder')}
+              value={question}
+              onChange={handleQuestionChange}
+              onKeyDown={onTextareaKeyDown}
+              autosize
+              minRows={3}
+            />
 
-        <Switch
-          label={t('rulesChat.voice.readAloud')}
-          checked={readAloud}
-          onChange={(event) => {
-            handleReadAloudChange(event.currentTarget.checked);
-          }}
-        />
+            <Switch
+              label={t('rulesChat.voice.readAloud')}
+              checked={readAloud}
+              onChange={handleReadAloudSwitch}
+            />
 
-        <Group>
-          <Button type="submit" disabled={!canTextAsk} loading={state.isStreaming}>
-            {t('rulesChat.submit')}
-          </Button>
-          <Button
-            type="button"
-            variant={holdToTalk.isHolding ? 'filled' : 'light'}
-            disabled={!canVoiceAsk || !holdToTalk.isSupported}
-            onPointerDown={onMicPointerDown}
-            onPointerUp={onMicPointerUp}
-            onPointerCancel={onMicPointerUp}
-            onLostPointerCapture={onMicPointerUp}
-          >
-            {holdToTalk.isHolding ? t('rulesChat.voice.holding') : t('rulesChat.voice.holdToTalk')}
-          </Button>
-          {state.isStreaming && (
-            <Button type="button" variant="subtle" color="gray" onClick={handleCancel}>
-              {t('rulesChat.cancel')}
-            </Button>
-          )}
-          <Text size="sm" c="dimmed" role="status" aria-live="polite">
-            {statusKey !== null ? t(statusKey) : ''}
-          </Text>
-        </Group>
+            <Group>
+              <Button type="submit" disabled={!canTextAsk} loading={state.isStreaming} mih={44}>
+                {t('rulesChat.submit')}
+              </Button>
+              <Button
+                type="button"
+                variant={holdToTalk.isHolding ? 'filled' : 'light'}
+                disabled={!canVoiceAsk || !holdToTalk.isSupported}
+                onPointerDown={onMicPointerDown}
+                onPointerUp={onMicPointerUp}
+                onPointerCancel={onMicPointerUp}
+                onLostPointerCapture={onMicPointerUp}
+                mih={44}
+              >
+                {holdToTalk.isHolding
+                  ? t('rulesChat.voice.holding')
+                  : t('rulesChat.voice.holdToTalk')}
+              </Button>
+              {state.isStreaming && (
+                <Button type="button" variant="subtle" color="gray" onClick={handleCancel} mih={44}>
+                  {t('rulesChat.cancel')}
+                </Button>
+              )}
+              <Text size="sm" c="dimmed" role="status" aria-live="polite">
+                {statusKey !== null ? t(statusKey) : ''}
+              </Text>
+            </Group>
 
-        {micHint !== null && (
-          <Text size="sm" c="dimmed" role="status">
-            {micHint}
-          </Text>
-        )}
+            {micHint !== null && (
+              <Text size="sm" c="dimmed" role="status">
+                {micHint}
+              </Text>
+            )}
 
-        {!lastSaveSucceeded && (
-          <Text size="sm" c="dimmed" role="status">
-            {t('rulesChat.thread.saveFailed')}
-          </Text>
-        )}
+            {!lastSaveSucceeded && (
+              <Text size="sm" c="dimmed" role="status">
+                {t('rulesChat.thread.saveFailed')}
+              </Text>
+            )}
+          </Stack>
+        </div>
       </Stack>
     </form>
   );

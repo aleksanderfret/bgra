@@ -11,12 +11,14 @@ import { useLessonStream } from '@bga/hooks/use-lesson-stream';
 import { isBlockingNotice, streamingStatusKey } from '@bga/utils/answer-state';
 import { loadReadAloudPreference, saveReadAloudPreference } from '@bga/utils/voice-prefs';
 import {
+  Alert,
   Badge,
   Box,
   Button,
   Checkbox,
   Fieldset,
   Group,
+  Paper,
   ScrollArea,
   Stack,
   Switch,
@@ -464,48 +466,52 @@ export const LessonPanel: FC = () => {
 
   return (
     <Stack gap="lg" aria-label={t('teach.formLabel')}>
-      <Fieldset legend={t('rulesChat.game.label')} variant="filled">
-        <GamePicker
-          description={t('rulesChat.game.description')}
-          value={gameId}
-          onChange={onBaseGameChange}
-          locale={locale}
-          games={games}
-          basesOnly
-          disabled={games === null || baseGames.length === 0 || state.isStreaming}
-          placeholder={t('rulesChat.game.placeholder')}
-          aria-describedby={expansionsCleared ? expansionsStatusId : undefined}
-        />
-        {expansionsCleared && (
-          <Text id={expansionsStatusId} size="sm" c="dimmed" role="status" aria-live="polite">
-            {t('rulesChat.expansions.cleared')}
-          </Text>
-        )}
-        {games !== null && baseGames.length === 0 && (
-          <Text size="sm" c="dimmed" role="status">
-            {t('teach.noGames')}
-          </Text>
-        )}
-      </Fieldset>
+      <Paper p="lg" radius="sm" shadow="sm">
+        <Fieldset legend={t('rulesChat.game.label')} variant="unstyled">
+          <GamePicker
+            description={t('rulesChat.game.description')}
+            value={gameId}
+            onChange={onBaseGameChange}
+            locale={locale}
+            games={games}
+            basesOnly
+            disabled={games === null || baseGames.length === 0 || state.isStreaming}
+            placeholder={t('rulesChat.game.placeholder')}
+            aria-describedby={expansionsCleared ? expansionsStatusId : undefined}
+          />
+          {expansionsCleared && (
+            <Text id={expansionsStatusId} size="sm" c="dimmed" role="status" aria-live="polite">
+              {t('rulesChat.expansions.cleared')}
+            </Text>
+          )}
+          {games !== null && baseGames.length === 0 && (
+            <Alert color="yellow" role="status" mt="sm">
+              {t('teach.noGames')}
+            </Alert>
+          )}
+        </Fieldset>
+      </Paper>
 
       {expansionsForBase.length > 0 && (
-        <Fieldset legend={t('rulesChat.expansions.legend')} variant="filled">
-          <Stack gap="xs">
-            <Text size="sm" c="dimmed">
-              {t('rulesChat.expansions.description')}
-            </Text>
-            {expansionsForBase.map((expansion) => (
-              <ExpansionCheckbox
-                key={expansion.gameId}
-                expansionId={expansion.gameId}
-                title={expansion.title}
-                checked={expansionIds.includes(expansion.gameId)}
-                disabled={picksLocked}
-                onToggle={toggleExpansion}
-              />
-            ))}
-          </Stack>
-        </Fieldset>
+        <Paper p="lg" radius="sm" shadow="sm">
+          <Fieldset legend={t('rulesChat.expansions.legend')} variant="unstyled">
+            <Stack gap="xs">
+              <Text size="sm" c="dimmed">
+                {t('rulesChat.expansions.description')}
+              </Text>
+              {expansionsForBase.map((expansion) => (
+                <ExpansionCheckbox
+                  key={expansion.gameId}
+                  expansionId={expansion.gameId}
+                  title={expansion.title}
+                  checked={expansionIds.includes(expansion.gameId)}
+                  disabled={picksLocked}
+                  onToggle={toggleExpansion}
+                />
+              ))}
+            </Stack>
+          </Fieldset>
+        </Paper>
       )}
 
       <Group>
@@ -514,22 +520,31 @@ export const LessonPanel: FC = () => {
           disabled={!canStart}
           loading={state.isStreaming}
           onClick={handleStart}
+          mih={44}
         >
           {t('teach.start')}
         </Button>
         {hasActiveLesson && (
-          <Button type="button" variant="light" disabled={!canResume} onClick={handleResume}>
+          <Button
+            type="button"
+            variant="light"
+            disabled={!canResume}
+            onClick={handleResume}
+            mih={44}
+          >
             {t('teach.continueLesson')}
           </Button>
         )}
         {state.isStreaming && (
-          <Button type="button" variant="subtle" color="gray" onClick={handleCancel}>
+          <Button type="button" variant="subtle" color="gray" onClick={handleCancel} mih={44}>
             {t('teach.cancel')}
           </Button>
         )}
-        <Text size="sm" c="dimmed" role="status" aria-live="polite">
-          {statusKey !== null ? t(statusKey) : ''}
-        </Text>
+        {statusKey !== null && (
+          <Paper p="sm" radius="sm" shadow="sm" role="status" aria-live="polite">
+            <Text size="sm">{t(statusKey)}</Text>
+          </Paper>
+        )}
       </Group>
 
       <Switch
@@ -541,9 +556,11 @@ export const LessonPanel: FC = () => {
       />
 
       {session !== null && progressTotal > 0 && (
-        <Text size="sm" c="dimmed" role="status">
-          {t('teach.progress', { current: progressCurrent, total: progressTotal })}
-        </Text>
+        <Paper p="md" radius="sm" shadow="sm" role="status">
+          <Text fw={500}>
+            {t('teach.progress', { current: progressCurrent, total: progressTotal })}
+          </Text>
+        </Paper>
       )}
 
       {(turnCount > 0 || state.isStreaming || canShowPostStreamPanel) && (
@@ -566,16 +583,17 @@ export const LessonPanel: FC = () => {
       {showUnitActions && (
         <Stack gap="sm">
           <Group>
-            <Button type="button" onClick={handleContinue}>
+            <Button type="button" onClick={handleContinue} mih={44}>
               {t('teach.continue')}
             </Button>
-            <Button type="button" variant="light" onClick={handleRepeat}>
+            <Button type="button" variant="light" onClick={handleRepeat} mih={44}>
               {t('teach.repeat')}
             </Button>
             <Button
               type="button"
               variant={digressionOpen ? 'filled' : 'light'}
               onClick={handleAskQuestionToggle}
+              mih={44}
             >
               {t('teach.askQuestion')}
             </Button>
@@ -583,6 +601,7 @@ export const LessonPanel: FC = () => {
               type="button"
               variant={holdToTalk.isHolding ? 'filled' : 'light'}
               disabled={!canVoiceAsk || !holdToTalk.isSupported}
+              mih={44}
               onPointerDown={(event) => {
                 event.preventDefault();
                 event.currentTarget.setPointerCapture(event.pointerId);

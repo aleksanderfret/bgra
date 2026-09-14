@@ -1,5 +1,3 @@
-'use client';
-
 import {
   type AnswerState,
   isBlockingNotice,
@@ -24,7 +22,7 @@ interface AnswerTextProps {
 const AnswerText: FC<AnswerTextProps> = ({ text, live, label }) => (
   <Box aria-live={live ? 'polite' : undefined} aria-label={live ? label : undefined}>
     {text.length > 0 && (
-      <Paper withBorder p="md" radius="md">
+      <Paper p="lg" radius="sm" shadow="sm">
         <Text style={{ whiteSpace: 'pre-wrap' }}>{text}</Text>
       </Paper>
     )}
@@ -61,7 +59,7 @@ export const AnswerPanel: FC<AnswerPanelProps> = ({ state, live }) => {
       )}
 
       {state.notice !== null && isBlockingNotice(state.notice.code) && (
-        <Paper withBorder p="md" radius="md">
+        <Paper p="lg" radius="sm" shadow="sm">
           <Text style={{ whiteSpace: 'pre-wrap' }}>
             {t(`notice.${state.notice.code}`, {
               ...state.notice.params,
@@ -77,7 +75,7 @@ export const AnswerPanel: FC<AnswerPanelProps> = ({ state, live }) => {
         <Stack gap="xs">
           <Title order={4}>{t('answer.figures.title')}</Title>
           {figures.map(({ source, src }) => (
-            <Paper key={source.id} withBorder p="xs" radius="md">
+            <Paper key={source.id} p="md" radius="sm" shadow="sm">
               <Image
                 src={src}
                 alt={t('answer.figures.alt', {

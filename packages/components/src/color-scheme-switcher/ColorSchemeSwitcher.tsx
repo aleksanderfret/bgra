@@ -28,11 +28,10 @@ export const ColorSchemeSwitcher: FC = () => {
 
   return (
     <Stack gap={4}>
-      <Text id={labelId} size="xs" fw={500} component="span">
+      <Text id={labelId} size="sm" fw={500} component="span">
         {t('colorScheme.label')}
       </Text>
       <SegmentedControl
-        size="xs"
         aria-labelledby={labelId}
         value={active}
         onChange={handleSchemeChange}
