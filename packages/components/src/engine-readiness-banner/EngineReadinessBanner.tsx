@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 export const EngineReadinessBanner: FC = () => {
   const { t } = useTranslation();
-  const { phase } = useEngineReadiness();
+  const { phase, everReady } = useEngineReadiness();
   const [retrying, setRetrying] = useState(false);
   const [speechMissing, setSpeechMissing] = useState(false);
 
@@ -58,10 +58,20 @@ export const EngineReadinessBanner: FC = () => {
       return null;
     }
     return (
-      <Alert color="yellow" title={t('engineReadiness.speechMissing.title')} role="status">
+      <Alert
+        color="navy"
+        variant="light"
+        title={t('engineReadiness.speechMissing.title')}
+        role="status"
+      >
         {t('engineReadiness.speechMissing.body')}
       </Alert>
     );
+  }
+
+  // Cold start is the full-page gate — do not flash a blue strip on every route.
+  if (!everReady && (phase === 'starting' || phase === 'reading_layout')) {
+    return null;
   }
 
   if (phase === 'reading_layout') {

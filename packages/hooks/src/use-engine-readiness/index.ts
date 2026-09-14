@@ -1,2 +1,5 @@
 export type { EngineReadiness } from './useEngineReadiness';
-export { useEngineReadiness } from './useEngineReadiness';
+export {
+  resetEngineReadinessStoreForTests,
+  useEngineReadiness,
+} from './useEngineReadiness';

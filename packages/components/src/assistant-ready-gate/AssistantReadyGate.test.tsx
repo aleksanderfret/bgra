@@ -1,6 +1,7 @@
+import { resetEngineReadinessStoreForTests } from '@bga/hooks/use-engine-readiness';
 import en from '@bga-web-i18n/locales/en/common.json';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '../test-utils';
+import { cleanup, render, screen } from '../test-utils';
 import { AssistantReadyGate } from './AssistantReadyGate';
 
 vi.mock('next/navigation', () => ({
@@ -8,6 +9,8 @@ vi.mock('next/navigation', () => ({
 }));
 
 afterEach(() => {
+  cleanup();
+  resetEngineReadinessStoreForTests();
   vi.unstubAllGlobals();
 });
 

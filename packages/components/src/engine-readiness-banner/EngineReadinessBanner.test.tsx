@@ -1,14 +1,17 @@
+import { resetEngineReadinessStoreForTests } from '@bga/hooks/use-engine-readiness';
 import en from '@bga-web-i18n/locales/en/common.json';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, userEvent, waitFor } from '../test-utils';
+import { cleanup, render, screen, userEvent, waitFor } from '../test-utils';
 import { EngineReadinessBanner } from './EngineReadinessBanner';
 
 afterEach(() => {
+  cleanup();
+  resetEngineReadinessStoreForTests();
   vi.unstubAllGlobals();
 });
 
 describe('EngineReadinessBanner', () => {
-  it('says the assistant is preparing while search is still loading', async () => {
+  it('stays quiet while search is still loading on cold start', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
@@ -19,37 +22,62 @@ describe('EngineReadinessBanner', () => {
 
     render(<EngineReadinessBanner />, 'en');
 
-    const status = await screen.findByRole('status');
-    expect(status).toHaveTextContent(en.engineReadiness.starting.title);
-    expect(status).toHaveTextContent(en.engineReadiness.starting.body);
-    expect(screen.queryByText(/pnpm/)).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(vi.mocked(fetch)).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('says rulebooks are being read again while layout ingest is running', async () => {
+  it('warns when rulebooks are read again after the assistant was ready', async () => {
+    let ready = true;
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          components: { retrieval_loading: true, layout_ingest: true, reranker: false },
-        }),
+      vi.fn().mockImplementation(async () => {
+        if (ready) {
+          return {
+            ok: true,
+            json: async () => ({ components: { retrieval_loading: false, reranker: true } }),
+          };
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            components: { retrieval_loading: true, layout_ingest: true, reranker: false },
+          }),
+        };
       }),
     );
 
     render(<EngineReadinessBanner />, 'en');
 
-    const status = await screen.findByRole('status');
-    expect(status).toHaveTextContent(en.engineReadiness.readingLayout.title);
-    expect(status).toHaveTextContent(en.engineReadiness.readingLayout.body);
+    await waitFor(() => {
+      expect(vi.mocked(fetch)).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    ready = false;
+    await waitFor(
+      () => {
+        expect(screen.getByRole('status')).toHaveTextContent(
+          en.engineReadiness.readingLayout.title,
+        );
+      },
+      { timeout: 3_000 },
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(en.engineReadiness.readingLayout.body);
     expect(screen.queryByText(en.engineReadiness.starting.title)).not.toBeInTheDocument();
   });
 
-  it('says the assistant is preparing when the engine is not reachable yet', async () => {
+  it('stays quiet when the engine is not reachable yet on cold start', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ETIMEDOUT')));
 
     render(<EngineReadinessBanner />, 'en');
 
-    expect(await screen.findByRole('status')).toHaveTextContent(en.engineReadiness.starting.title);
+    await waitFor(() => {
+      expect(vi.mocked(fetch)).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('hides once health reports that search is ready', async () => {

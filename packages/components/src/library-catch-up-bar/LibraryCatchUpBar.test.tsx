@@ -15,6 +15,7 @@ describe('LibraryCatchUpBar', () => {
       phase: 'ready',
       warmStage: null,
       libraryCatchUp: false,
+      everReady: true,
     });
   });
 
@@ -28,6 +29,7 @@ describe('LibraryCatchUpBar', () => {
       phase: 'ready',
       warmStage: null,
       libraryCatchUp: true,
+      everReady: true,
     });
     render(<LibraryCatchUpBar />, 'en');
     expect(await screen.findByRole('status')).toBeInTheDocument();
