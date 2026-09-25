@@ -16,7 +16,7 @@ interface ThreadTurnProps {
 }
 
 const ThreadTurn: FC<ThreadTurnProps> = ({ exchange, playerLabel }) => (
-  <Paper p="lg" radius="sm" shadow="sm">
+  <Paper p="lg">
     <Stack gap="sm">
       <Text size="sm" c="dimmed">
         {playerLabel}

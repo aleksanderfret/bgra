@@ -70,14 +70,14 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
       <body>
         <I18nProvider locale={locale}>
           <MantineAppProvider>
-            <DesktopGate locale={locale}>
-              <DesktopWindowInset>
+            <DesktopWindowInset>
+              <DesktopGate locale={locale}>
                 <AssistantReadyGate>
                   {children}
                   <LibraryCatchUpBar />
                 </AssistantReadyGate>
-              </DesktopWindowInset>
-            </DesktopGate>
+              </DesktopGate>
+            </DesktopWindowInset>
           </MantineAppProvider>
         </I18nProvider>
       </body>

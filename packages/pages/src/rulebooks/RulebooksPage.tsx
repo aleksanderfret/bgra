@@ -9,7 +9,7 @@ export interface RulebooksPageProps {
 }
 
 export const RulebooksPage: FC<RulebooksPageProps> = ({ t }) => (
-  <Stack gap="xl" maw={960} mx="auto" py="lg" px="md" w="100%">
+  <Stack gap="xl" maw={960} mx="auto" py="xl" px="lg" w="100%">
     <EngineReadinessBanner />
     <Stack gap={4}>
       <Title order={1}>{t('rulebooks.title')}</Title>

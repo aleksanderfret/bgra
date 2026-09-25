@@ -337,7 +337,7 @@ export const RulesChat: FC = () => {
   return (
     <form onSubmit={onSubmit} aria-label={t('rulesChat.formLabel')}>
       <Stack gap="lg">
-        <Paper p="lg" radius="sm" shadow="sm">
+        <Paper p="lg">
           <Fieldset legend={t('rulesChat.game.label')} variant="unstyled">
             <GamePicker
               description={t('rulesChat.game.description')}
@@ -359,7 +359,7 @@ export const RulesChat: FC = () => {
         </Paper>
 
         {expansionsForBase.length > 0 && (
-          <Paper p="lg" radius="sm" shadow="sm">
+          <Paper p="lg">
             <Fieldset legend={t('rulesChat.expansions.legend')} variant="unstyled">
               <Stack gap="xs">
                 <Text size="sm" c="dimmed">

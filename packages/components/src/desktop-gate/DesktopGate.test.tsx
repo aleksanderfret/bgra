@@ -13,6 +13,7 @@ describe('DesktopGate', () => {
     window.bgaDesktop = {
       platform: 'darwin',
       evalAllowed: false,
+      frostedWindow: false,
       getSetupState: () => new Promise(() => undefined),
       saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
       markSetupComplete: async () => {

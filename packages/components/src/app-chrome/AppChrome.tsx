@@ -20,6 +20,7 @@ import {
   IconMessageQuestion,
   IconSchool,
   IconSettings,
+  type Icon as TablerIcon,
 } from '@tabler/icons-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { type FC, type MouseEvent, type ReactNode, useState } from 'react';
@@ -34,7 +35,7 @@ export interface AppChromeProps {
 interface NavItemConfig {
   view: AppView;
   labelKey: 'learn' | 'checkRule' | 'addGame' | 'settings';
-  Icon: typeof IconSchool;
+  Icon: TablerIcon;
 }
 
 const NAV_ITEMS: readonly NavItemConfig[] = [
@@ -44,9 +45,19 @@ const NAV_ITEMS: readonly NavItemConfig[] = [
   { view: 'settings', labelKey: 'settings', Icon: IconSettings },
 ];
 
+/** Same left inset in both modes so icons do not jump horizontally. */
 const NAVBAR_EXPANDED = 220;
-const NAVBAR_COLLAPSED = 76;
+const NAVBAR_COLLAPSED = 68;
 const FOOTER_HEIGHT = 68;
+const NAV_ICON_SIZE = 22;
+
+const glyphProps = (selected: boolean) => ({
+  size: NAV_ICON_SIZE,
+  stroke: selected ? 1.5 : 1.75,
+  /** Same glyph — only outline vs filled, never a different icon. */
+  fill: selected ? ('currentColor' as const) : ('none' as const),
+  'aria-hidden': true as const,
+});
 
 interface SideNavItemProps {
   view: AppView;
@@ -54,7 +65,7 @@ interface SideNavItemProps {
   href: string;
   selected: boolean;
   collapsed: boolean;
-  Icon: typeof IconSchool;
+  Icon: TablerIcon;
   onNavigate: (view: AppView) => void;
 }
 
@@ -76,13 +87,15 @@ const SideNavItem: FC<SideNavItemProps> = ({
     <Tooltip label={label} disabled={!collapsed} position="right">
       <NavLink
         href={href}
-        label={collapsed ? undefined : label}
-        leftSection={<Icon size={22} stroke={1.75} />}
+        label={label}
+        leftSection={<Icon {...glyphProps(selected)} />}
         active={selected}
         onClick={handleClick}
         aria-label={label}
         variant="subtle"
-        color="gray"
+        color="navy"
+        className={classes.navItem}
+        data-collapsed={collapsed ? 'true' : undefined}
       />
     </Tooltip>
   );
@@ -92,7 +105,7 @@ interface BottomNavItemProps {
   view: AppView;
   label: string;
   selected: boolean;
-  Icon: typeof IconSchool;
+  Icon: TablerIcon;
   onNavigate: (view: AppView) => void;
 }
 
@@ -111,7 +124,7 @@ const BottomNavItem: FC<BottomNavItemProps> = ({ view, label, selected, Icon, on
       aria-current={selected ? 'page' : undefined}
       onClick={handleClick}
     >
-      <Icon size={22} stroke={1.75} aria-hidden />
+      <Icon {...glyphProps(selected)} />
       <span>{label}</span>
     </UnstyledButton>
   );
@@ -144,17 +157,18 @@ export const AppChrome: FC<AppChromeProps> = ({ children }) => {
 
   const collapseLabel = collapsed ? t('appChrome.expandNav') : t('appChrome.collapseNav');
   const CollapseIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse;
+  const navbarClass = collapsed ? `${classes.navbar} ${classes.navbarCollapsed}` : classes.navbar;
 
   return (
     <AppShell
       className={classes.shell}
       classNames={{
         root: classes.shellRoot,
-        navbar: classes.navbar,
+        navbar: navbarClass,
         main: classes.main,
         footer: classes.footer,
       }}
-      padding="md"
+      padding={0}
       navbar={
         isDesktop
           ? {
@@ -171,9 +185,9 @@ export const AppChrome: FC<AppChromeProps> = ({ children }) => {
       withBorder={false}
     >
       {isDesktop ? (
-        <AppShell.Navbar p="sm" aria-label={t('appNav.label')}>
+        <AppShell.Navbar px="sm" pb="sm" withBorder={false} aria-label={t('appNav.label')}>
           <Stack className={classes.navStack} justify="space-between" gap="sm">
-            <Stack gap={4}>
+            <Stack className={classes.navList} gap={4}>
               {NAV_ITEMS.map(({ view, labelKey, Icon }) => (
                 <SideNavItem
                   key={view}
@@ -191,20 +205,24 @@ export const AppChrome: FC<AppChromeProps> = ({ children }) => {
               <ActionIcon
                 type="button"
                 variant="subtle"
+                color="navy"
                 size="lg"
                 aria-label={collapseLabel}
                 onClick={handleCollapseToggle}
-                mih={44}
-                miw={44}
+                className={classes.collapseToggle}
               >
-                <CollapseIcon size={22} stroke={1.75} />
+                <CollapseIcon size={NAV_ICON_SIZE} stroke={1.75} />
               </ActionIcon>
             </Tooltip>
           </Stack>
         </AppShell.Navbar>
       ) : null}
 
-      <AppShell.Main>{children}</AppShell.Main>
+      <AppShell.Main>
+        <div className={classes.stage} data-bga-stage="">
+          {children}
+        </div>
+      </AppShell.Main>
 
       {isDesktop ? null : (
         <AppShell.Footer p="xs" withBorder={false}>

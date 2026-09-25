@@ -11,19 +11,19 @@ export interface SettingsPageProps {
 }
 
 export const SettingsPage: FC<SettingsPageProps> = ({ t }) => (
-  <Stack gap="xl" maw={880} mx="auto" py="lg" px="md" w="100%">
+  <Stack gap="xl" maw={880} mx="auto" py="xl" px="lg" w="100%">
     <Stack gap={4}>
       <Title order={1}>{t('settings.title')}</Title>
       <Text c="dimmed">{t('settings.subtitle')}</Text>
     </Stack>
-    <Stack gap="md" maw={480}>
-      <Paper p="lg" radius="sm" shadow="sm">
+    <Stack gap="lg" maw={480}>
+      <Paper p="xl">
         <LanguageSwitcher />
       </Paper>
-      <Paper p="lg" radius="sm" shadow="sm">
+      <Paper p="xl">
         <ColorSchemeSwitcher />
       </Paper>
-      <Paper p="lg" radius="sm" shadow="sm">
+      <Paper p="xl">
         <Stack gap="sm">
           <EvaluationEntryLink />
           <UninstallEntryLink />

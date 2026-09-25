@@ -84,4 +84,30 @@ describe('AppChrome', () => {
     await userEvent.click(screen.getByRole('button', { name: en.appNav.addGame }));
     expect(push).toHaveBeenCalledWith('/en/add-game');
   });
+
+  it('keeps the same glyph and fills it when the route is active', () => {
+    mockMatchMedia(true);
+    render(
+      <AppChrome>
+        <p>Content</p>
+      </AppChrome>,
+      'en',
+    );
+    const active = screen.getByRole('link', { name: en.appNav.checkRule });
+    expect(active).toHaveAttribute('data-active', 'true');
+    const svg = active.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute('fill')).toBe('currentColor');
+  });
+
+  it('renders main content inside the floating stage', () => {
+    mockMatchMedia(true);
+    render(
+      <AppChrome>
+        <p>stage-child</p>
+      </AppChrome>,
+      'en',
+    );
+    expect(screen.getByText('stage-child').closest('[data-bga-stage]')).not.toBeNull();
+  });
 });

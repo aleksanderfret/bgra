@@ -9,10 +9,21 @@
   /* Top padding clears macOS traffic lights; keep the rest tight so the
      viewport never scrolls. */
   padding: 1rem;
-  padding-top: 2.5rem;
+  padding-top: max(2.5rem, calc(var(--bga-titlebar-inset, 0px) + 0.75rem));
   overflow: hidden;
-  background: var(--mantine-color-body);
+  /* Browser: solid page colour. */
+  background: var(--bga-overlay-bg, var(--mantine-color-body));
   text-align: center;
+  /* Full-window wait: player can move the desktop window (Electron). */
+  -webkit-app-region: drag;
+}
+
+/*
+ * Frosted Electron: body already paints the splash wash once. A second fill
+ * here stacked to ~opaque. Stay clear so vibrancy matches the splash.
+ */
+:global(html[data-bga-frosted]) .page {
+  background: transparent;
 }
 
 .inline {
@@ -40,6 +51,7 @@
   width: 5.5rem;
   height: 5.5rem;
   flex: 0 0 auto;
+  -webkit-app-region: no-drag;
 }
 
 .inline .mark {
@@ -58,7 +70,7 @@
 }
 
 .inner {
-  stroke: var(--mantine-color-blue-filled);
+  stroke: var(--mantine-color-navy-filled);
   opacity: 0.45;
   stroke-dasharray: 28 135;
   transform-origin: 50% 50%;
@@ -66,14 +78,14 @@
 }
 
 .outerSpin {
-  stroke: var(--mantine-color-blue-filled);
+  stroke: var(--mantine-color-navy-filled);
   stroke-dasharray: 36 90;
   transform-origin: 50% 50%;
   animation: orbit 0.85s linear infinite;
 }
 
 .outerDeterminate {
-  stroke: var(--mantine-color-blue-filled);
+  stroke: var(--mantine-color-navy-filled);
   transform-origin: 50% 50%;
   transform: rotate(-90deg);
   transition: stroke-dashoffset 240ms ease;
@@ -82,6 +94,7 @@
 .label {
   animation: fade-in 220ms ease;
   max-width: 22rem;
+  -webkit-app-region: no-drag;
 }
 
 @keyframes orbit {

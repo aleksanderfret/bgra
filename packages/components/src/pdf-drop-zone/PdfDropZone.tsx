@@ -582,16 +582,18 @@ export const PdfDropZone: FC = () => {
 
         <Fieldset legend={t('pdfImport.drop.legend')} variant="filled">
           <Paper
-            p="lg"
-            radius="sm"
-            shadow="sm"
+            p="xl"
             aria-labelledby={dropTitleId}
             aria-describedby={dropHintId}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={onDrop}
-            bg={dragging ? 'var(--mantine-color-navy-light)' : undefined}
-            style={{ minHeight: '12rem', cursor: controlsDisabled ? 'not-allowed' : 'copy' }}
+            bg={dragging ? 'var(--mantine-color-navy-light)' : 'var(--bga-input-bg)'}
+            style={{
+              minHeight: '14rem',
+              cursor: controlsDisabled ? 'not-allowed' : 'copy',
+              border: `1.5px dashed color-mix(in srgb, var(--mantine-color-navy-filled) ${dragging ? '45%' : '22%'}, transparent)`,
+            }}
           >
             <Stack gap="sm">
               <Text id={dropTitleId} fw={600}>

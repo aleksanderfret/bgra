@@ -76,7 +76,7 @@ export const EngineReadinessBanner: FC = () => {
 
   if (phase === 'reading_layout') {
     return (
-      <Alert color="blue" title={t('engineReadiness.readingLayout.title')} role="status">
+      <Alert color="navy" title={t('engineReadiness.readingLayout.title')} role="status">
         {t('engineReadiness.readingLayout.body')}
       </Alert>
     );
@@ -84,7 +84,7 @@ export const EngineReadinessBanner: FC = () => {
 
   if (phase === 'starting') {
     return (
-      <Alert color="blue" title={t('engineReadiness.starting.title')} role="status">
+      <Alert color="navy" title={t('engineReadiness.starting.title')} role="status">
         {t('engineReadiness.starting.body')}
       </Alert>
     );

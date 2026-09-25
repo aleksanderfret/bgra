@@ -2,9 +2,9 @@
   position: sticky;
   bottom: 0;
   z-index: 5;
-  margin-inline: calc(-1 * var(--mantine-spacing-md));
-  padding: var(--mantine-spacing-md);
-  background: var(--bga-panel-bg);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
+  background: color-mix(in srgb, var(--bga-stage-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
   box-shadow: var(--mantine-shadow-sm);
-  border-radius: var(--mantine-radius-sm) var(--mantine-radius-sm) 0 0;
+  border-radius: var(--mantine-radius-xl) var(--mantine-radius-xl) 0 0;
 }

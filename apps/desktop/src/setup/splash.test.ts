@@ -134,9 +134,41 @@ describe('buildSplashHtml', () => {
       locale: 'pl',
       insetTitleBar: true,
     });
-    expect(html).toContain('padding-top: 2.5rem');
+    expect(html).toContain('padding-top: 2.25rem');
     expect(html).toContain('-webkit-app-region: drag');
     expect(html).toContain('class="title-drag"');
+  });
+
+  it('uses a translucent wash when the Electron window is frosted', () => {
+    const html = buildSplashHtml({
+      copy: { title: 'Ready', body: 'Wait' },
+      dark: true,
+      locale: 'en',
+      frosted: true,
+    });
+    expect(html).toContain('color-mix(in srgb, #1c1c20 38%, transparent)');
+    expect(html).toContain('overflow: hidden');
+    expect(html).toContain('stroke: #2f6fff');
+  });
+
+  it('uses brand navy on the light splash spinner', () => {
+    const html = buildSplashHtml({
+      copy: { title: 'Ready', body: 'Wait' },
+      dark: false,
+      locale: 'en',
+    });
+    expect(html).toContain('stroke: #1a56e8');
+    expect(html).not.toContain('stroke: currentColor');
+  });
+  it('keeps the splash drag region on the body so the window can move', () => {
+    const html = buildSplashHtml({
+      copy: { title: 'Ready', body: 'Wait' },
+      dark: true,
+      locale: 'en',
+      frosted: true,
+    });
+    expect(html).toContain('-webkit-app-region: drag');
+    expect(html).toContain('-webkit-app-region: no-drag');
   });
 });
 

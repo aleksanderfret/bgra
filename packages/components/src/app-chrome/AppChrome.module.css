@@ -5,39 +5,180 @@
 }
 
 .shellRoot {
+  /* Browser: solid page. Frosted Electron: body already carries the wash —
+     keep the shell clear so navbar and stage gutters stay identical. */
   background: var(--bga-page-bg, var(--mantine-color-body));
+  min-height: 100%;
+}
+
+:global(html[data-bga-frosted]) .shellRoot {
+  background: transparent;
+}
+
+/* Same clear chrome as the page gutters — never a second fill or divider. */
+.navbar,
+.footer {
+  background: transparent;
+  border: none;
+  color: var(--mantine-color-text);
+  box-shadow: none;
 }
 
 .navbar {
-  background: var(--bga-chrome-bg, var(--bga-panel-bg));
-  border-inline-end: none;
-  color: var(--mantine-color-gray-0);
-}
-
-.navbar :global(.mantine-NavLink-root) {
-  color: color-mix(in srgb, #ffffff 78%, transparent);
-}
-
-.navbar :global(.mantine-NavLink-root[data-active]) {
-  color: #ffffff;
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 55%, transparent);
-}
-
-.navbar :global(.mantine-ActionIcon-root) {
-  color: color-mix(in srgb, #ffffff 70%, transparent);
-}
-
-.main {
-  background: var(--bga-page-bg, var(--mantine-color-body));
+  /* Traffic lights sit in this top pad; empty chrome moves the window. */
+  padding-top: calc(var(--bga-titlebar-inset, 0px) + var(--mantine-spacing-xs));
+  -webkit-app-region: drag;
 }
 
 .footer {
-  background: var(--bga-chrome-bg, var(--bga-panel-bg));
-  border-top: none;
+  -webkit-app-region: no-drag;
 }
 
 .navStack {
   height: 100%;
+  width: 100%;
+  align-items: stretch;
+}
+
+.navList {
+  width: 100%;
+  align-items: stretch;
+}
+
+/*
+ * Fixed slot: icon column stays put; expand only grows to the right for the
+ * label. Same left padding collapsed and expanded — no horizontal jump.
+ */
+.navItem {
+  min-height: 44px;
+  height: 44px;
+  padding-block: 0;
+  padding-inline: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--mantine-radius-lg);
+  transition: background-color 120ms ease;
+}
+
+.navbar :global(.mantine-NavLink-root) {
+  color: var(--mantine-color-dimmed);
+  font-weight: 500;
+  -webkit-app-region: no-drag;
+  background: transparent;
+}
+
+.navbar :global(.mantine-NavLink-root:hover) {
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 8%, transparent);
+}
+
+.navbar :global(.mantine-NavLink-root[data-active]) {
+  color: var(--mantine-color-navy-filled);
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 10%, transparent);
+  font-weight: 700;
+}
+
+.navbar :global(.mantine-NavLink-root[data-active]:hover) {
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 14%, transparent);
+}
+
+/* Fixed glyph column — icon X stays identical with or without the label. */
+.navbar :global(.mantine-NavLink-section[data-position="left"]) {
+  width: 1.375rem;
+  height: 1.375rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.375rem;
+  margin-inline-end: 0.65rem;
+}
+
+.navbar :global(.mantine-NavLink-body) {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.navbar :global(.mantine-NavLink-label) {
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar :global(.mantine-ActionIcon-root) {
+  color: var(--mantine-color-dimmed);
+  -webkit-app-region: no-drag;
+  transition: background-color 120ms ease;
+}
+
+.navbar :global(.mantine-ActionIcon-root:hover) {
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 8%, transparent);
+}
+
+.collapseToggle {
+  min-height: 44px;
+  min-width: 44px;
+  height: 44px;
+  width: 44px;
+  align-self: flex-start;
+}
+
+/*
+ * Collapsed: highlight only around the icon tile (same place as expanded),
+ * not edge-to-edge across the rail. Label is clipped so the icon does not move.
+ */
+.navbarCollapsed .navItem {
+  width: 44px;
+  max-width: 44px;
+  padding-inline: 0.55rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.navbarCollapsed :global(.mantine-NavLink-section[data-position="left"]) {
+  margin-inline-end: 0;
+}
+
+.navbarCollapsed :global(.mantine-NavLink-body) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  flex: 0 0 auto;
+}
+
+.main {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  margin: var(--mantine-spacing-md);
+  margin-top: calc(var(--bga-titlebar-inset, 0px) + var(--mantine-spacing-sm));
+  border-radius: var(--bga-stage-radius, 1.75rem);
+  background: var(--bga-stage-bg);
+  box-shadow: var(--bga-stage-shadow, var(--mantine-shadow-md));
+  overflow: auto;
+  /* Content sheet: scroll, select, and click — do not move the window. */
+  -webkit-app-region: no-drag;
+}
+
+:global(html:not([data-bga-frosted])) .stage {
+  background: color-mix(in srgb, var(--bga-stage-bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .bottomTabs {
@@ -55,21 +196,37 @@
   gap: 0.25rem;
   min-height: 44px;
   padding: 0.35rem 0.25rem;
-  border-radius: var(--mantine-radius-md);
-  color: color-mix(in srgb, #ffffff 70%, transparent);
+  border-radius: var(--mantine-radius-lg);
+  color: var(--mantine-color-dimmed);
   text-decoration: none;
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
+  transition: background-color 120ms ease;
+}
+
+.bottomTab:hover {
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 8%, transparent);
 }
 
 .bottomTabActive {
-  color: #ffffff;
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 55%, transparent);
+  color: var(--mantine-color-navy-filled);
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 10%, transparent);
+  font-weight: 700;
+}
+
+.bottomTabActive:hover {
+  background: color-mix(in srgb, var(--mantine-color-navy-filled) 14%, transparent);
 }
 
 @media (max-width: 61.99em) {
   :global(:root) {
     --bga-bottom-chrome: 4.25rem;
+  }
+
+  .stage {
+    margin: var(--mantine-spacing-sm);
+    margin-top: calc(var(--bga-titlebar-inset, 0px) + var(--mantine-spacing-sm));
+    margin-bottom: var(--mantine-spacing-xs);
   }
 }
 

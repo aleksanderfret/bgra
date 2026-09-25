@@ -4,9 +4,13 @@ import { render, screen } from '../test-utils';
 import { DesktopWindowInset } from './DesktopWindowInset';
 import styles from './DesktopWindowInset.module.css';
 
-const stubDesktopApi = (platform: BgaDesktopApi['platform']): BgaDesktopApi => ({
+const stubDesktopApi = (
+  platform: BgaDesktopApi['platform'],
+  frostedWindow = false,
+): BgaDesktopApi => ({
   platform,
   evalAllowed: false,
+  frostedWindow,
   getSetupState: () => new Promise(() => undefined),
   saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
   markSetupComplete: async () => {
@@ -31,6 +35,8 @@ const stubDesktopApi = (platform: BgaDesktopApi['platform']): BgaDesktopApi => (
 describe('DesktopWindowInset', () => {
   afterEach(() => {
     Reflect.deleteProperty(window, 'bgaDesktop');
+    document.documentElement.removeAttribute('data-bga-frosted');
+    document.documentElement.style.removeProperty('--bga-titlebar-inset');
   });
 
   it('renders children without an inset outside Electron', () => {
@@ -42,6 +48,7 @@ describe('DesktopWindowInset', () => {
     );
     expect(screen.getByText('content')).toBeInTheDocument();
     expect(document.querySelector(`.${styles.dragRegion}`)).toBeNull();
+    expect(document.documentElement.hasAttribute('data-bga-frosted')).toBe(false);
   });
 
   it('adds a macOS drag strip in the Electron shell so a focused window can move', () => {
@@ -53,8 +60,22 @@ describe('DesktopWindowInset', () => {
       'en',
     );
     expect(screen.getByText('content')).toBeInTheDocument();
-    expect(document.querySelector(`.${styles.dragRegion}`)).not.toBeNull();
+    const drag = document.querySelector(`.${styles.dragRegion}`);
+    expect(drag).not.toBeNull();
     expect(document.querySelector(`.${styles.content}`)).not.toBeNull();
+    expect(document.querySelector(`.${styles.shell}`)).not.toBeNull();
+    expect(document.documentElement.style.getPropertyValue('--bga-titlebar-inset')).toBe('36px');
+  });
+
+  it('marks the document when the Electron window is frosted', () => {
+    window.bgaDesktop = stubDesktopApi('darwin', true);
+    render(
+      <DesktopWindowInset>
+        <p>content</p>
+      </DesktopWindowInset>,
+      'en',
+    );
+    expect(document.documentElement.hasAttribute('data-bga-frosted')).toBe(true);
   });
 
   it('skips the drag strip on Windows Electron', () => {
@@ -66,5 +87,6 @@ describe('DesktopWindowInset', () => {
       'en',
     );
     expect(document.querySelector(`.${styles.dragRegion}`)).toBeNull();
+    expect(document.documentElement.style.getPropertyValue('--bga-titlebar-inset')).toBe('');
   });
 });

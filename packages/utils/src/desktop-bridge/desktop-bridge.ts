@@ -80,6 +80,8 @@ export interface BgaDesktopApi {
   platform: 'darwin' | 'win32' | 'linux';
   /** Stage 6 Evaluation screen — never true in a packaged install. */
   evalAllowed: boolean;
+  /** Electron frosted window — page background must stay translucent. */
+  frostedWindow: boolean;
   getSetupState: () => Promise<DesktopSetupState>;
   saveDiagnostics: () => Promise<DiagnosticsSaveResult>;
   markSetupComplete: () => Promise<DesktopSetupState>;

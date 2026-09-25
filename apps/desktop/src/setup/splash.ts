@@ -25,6 +25,8 @@ export interface SplashHtmlOptions {
   locale: 'en' | 'pl';
   /** macOS hiddenInset — leave room for traffic lights. */
   insetTitleBar?: boolean;
+  /** Electron frosted window — page wash must stay translucent. */
+  frosted?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -138,20 +140,29 @@ export function buildSplashHtml(options: SplashHtmlOptions): string {
   const title = escapeHtml(options.copy.title);
   const body = escapeHtml(options.copy.body);
   const darkClass = options.dark ? ' class="dark"' : '';
-  const insetPad = options.insetTitleBar === true ? ' padding-top: 2.5rem;' : '';
+  const insetPad =
+    options.insetTitleBar === true
+      ? ' padding-top: 2.25rem;' /* matches MAC_TITLE_INSET_PX (36px) */
+      : '';
   const insetDrag =
     options.insetTitleBar === true
       ? `
     .title-drag {
       position: fixed;
       top: 0; left: 0; right: 0;
-      height: 2.5rem;
+      height: 2.25rem;
       -webkit-app-region: drag;
     }
     main { -webkit-app-region: no-drag; }`
       : '';
   const dragStrip =
     options.insetTitleBar === true ? '<div class="title-drag" aria-hidden="true"></div>' : '';
+  const lightBg =
+    options.frosted === true ? 'color-mix(in srgb, #eef0f3 42%, transparent)' : '#f8f9fa';
+  const darkBg =
+    options.frosted === true ? 'color-mix(in srgb, #1c1c20 38%, transparent)' : '#1a1b1e';
+  /* Brand navy — matches theme primary (navy.6 / navy.5). */
+  const accent = options.dark ? '#2f6fff' : '#1a56e8';
   return `<!DOCTYPE html>
 <html lang="${options.locale}">
 <head>
@@ -160,31 +171,43 @@ export function buildSplashHtml(options: SplashHtmlOptions): string {
   <title>${title}</title>
   <style>
     :root { color-scheme: light dark; }
-    html, body { margin: 0; height: 100%; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+    }
     body {
       display: flex;
       align-items: center;
       justify-content: center;${insetPad}
       font-family: system-ui, -apple-system, sans-serif;
-      background: #f8f9fa;
+      background: ${lightBg};
       color: #1a1b1e;
+      -webkit-app-region: drag;
     }
-    body.dark { background: #1a1b1e; color: #f8f9fa; }${insetDrag}
-    main { max-width: 28rem; padding: 2rem; text-align: center; }
+    body.dark { background: ${darkBg}; color: #f8f9fa; }${insetDrag}
+    main {
+      max-width: 28rem;
+      padding: 2rem;
+      text-align: center;
+      -webkit-app-region: no-drag;
+    }
     h1 { font-size: 1.35rem; font-weight: 600; margin: 1rem 0 0.5rem; }
     p { margin: 0; line-height: 1.45; opacity: 0.82; }
     .mark { width: 5.5rem; height: 5.5rem; margin: 0 auto; }
     .ring { fill: none; stroke-width: 5; stroke-linecap: round; }
-    .track { stroke: currentColor; opacity: 0.18; }
+    .track { stroke: ${accent}; opacity: 0.22; }
     .inner {
-      stroke: currentColor;
+      stroke: ${accent};
       opacity: 0.45;
       stroke-dasharray: 28 135;
       transform-origin: 44px 44px;
       animation: orbit 1.8s linear infinite;
     }
     .outer {
-      stroke: currentColor;
+      stroke: ${accent};
       stroke-dasharray: 36 90;
       transform-origin: 44px 44px;
       animation: orbit 0.85s linear infinite;

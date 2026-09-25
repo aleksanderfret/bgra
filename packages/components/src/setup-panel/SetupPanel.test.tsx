@@ -50,6 +50,7 @@ describe('SetupPanel', () => {
     window.bgaDesktop = {
       platform: 'darwin',
       evalAllowed: false,
+      frostedWindow: false,
       getSetupState: async () => ({ ...firstOpenState, setupComplete: true, runtimeBusy: true }),
       saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
       markSetupComplete: async () => ({ ...firstOpenState, setupComplete: true, askReady: true }),
@@ -74,6 +75,7 @@ describe('SetupPanel', () => {
       screen.queryByRole('button', { name: en.setup.runtime.primaryAction }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(en.setup.title)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.settings.open })).not.toBeInTheDocument();
   });
 
   it('keeps the wait view when a returning player is already Ask-ready', async () => {
@@ -86,6 +88,7 @@ describe('SetupPanel', () => {
     window.bgaDesktop = {
       platform: 'darwin',
       evalAllowed: false,
+      frostedWindow: false,
       getSetupState: async () => ({
         ...firstOpenState,
         setupComplete: true,

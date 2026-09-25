@@ -34,38 +34,39 @@ export const getMantineColorSchemeBootScript = (
 } catch (e) {}`;
 };
 
-// Accent — readable on both light panels and dark chrome.
+// Vivid navy / royal blue — soft-minimal accent (not muted slate-navy).
 const navy: MantineColorsTuple = [
-  '#eef3fb',
-  '#d5e0f2',
-  '#aec2e3',
-  '#7f9fcc',
-  '#567db5',
-  '#3d649c',
-  '#2f5082',
-  '#243f68',
-  '#1b3254',
-  '#12243d',
+  '#e8f1ff',
+  '#d0e4ff',
+  '#a8cbff',
+  '#75a8ff',
+  '#4586ff',
+  '#2f6fff',
+  '#1a56e8',
+  '#1646c2',
+  '#13389a',
+  '#0f2b72',
 ];
 
-// Replace stock near-black dark scale with navy-tinted surfaces so body/paper/inputs match.
+// Neutral dark surfaces — blue stays for accents only (`navy`), not the shell.
 const dark: MantineColorsTuple = [
-  '#e8ecf4',
-  '#c5ccd9',
-  '#9aa3b5',
-  '#6b7589',
-  '#4a5366',
-  '#343c4f',
-  '#252d40',
-  '#1a2233',
-  '#121929',
-  '#0c111c',
+  '#f2f2f3',
+  '#d8d8da',
+  '#b0b0b4',
+  '#84848a',
+  '#5c5c62',
+  '#3f3f44',
+  '#2c2c30',
+  '#222226',
+  '#18181b',
+  '#111113',
 ];
 
 export interface ThemeSurfaceColors {
   panelBg: { light: string; dark: string };
   pageBg: { light: string; dark: string };
   chromeBg: { light: string; dark: string };
+  stageBg: { light: string; dark: string };
   inputBg: { light: string; dark: string };
 }
 
@@ -74,18 +75,18 @@ declare module '@mantine/core' {
     panelBg: ThemeSurfaceColors['panelBg'];
     pageBg: ThemeSurfaceColors['pageBg'];
     chromeBg: ThemeSurfaceColors['chromeBg'];
+    stageBg: ThemeSurfaceColors['stageBg'];
     inputBg: ThemeSurfaceColors['inputBg'];
   }
 }
 
-const controlDefaults = { size: 'lg' as const, radius: 'sm' as const };
+const controlDefaults = { size: 'lg' as const, radius: 'lg' as const };
 
 export const theme = createTheme({
   primaryColor: 'navy',
-  primaryShade: { light: 6, dark: 4 },
+  primaryShade: { light: 6, dark: 5 },
   colors: { navy, dark },
-  // Tight corners on controls; panels use md via Paper defaults (style C).
-  defaultRadius: 'sm',
+  defaultRadius: 'lg',
   fontFamily: 'var(--font-plus-jakarta), sans-serif',
   headings: {
     fontFamily: 'var(--font-plus-jakarta), sans-serif',
@@ -96,15 +97,17 @@ export const theme = createTheme({
     lg: '1.1875rem',
   },
   shadows: {
-    sm: '0 1px 2px rgba(12, 17, 28, 0.06)',
-    md: '0 4px 12px rgba(12, 17, 28, 0.08)',
-    lg: '0 10px 28px rgba(12, 17, 28, 0.1)',
+    sm: '0 1px 3px rgba(15, 23, 42, 0.03)',
+    md: '0 4px 18px rgba(15, 23, 42, 0.04)',
+    lg: '0 10px 32px rgba(15, 23, 42, 0.05)',
   },
   other: {
-    pageBg: { light: '#e9eef6', dark: '#0c111c' },
-    panelBg: { light: '#ffffff', dark: '#1a2233' },
-    chromeBg: { light: '#1b3254', dark: '#121929' },
-    inputBg: { light: '#f4f7fb', dark: '#252d40' },
+    // Light: page and stage stay close so the floating card does not “punch out”.
+    pageBg: { light: '#f6f7f9', dark: '#111113' },
+    panelBg: { light: '#ffffff', dark: '#1c1c1f' },
+    chromeBg: { light: '#ffffff', dark: '#161618' },
+    stageBg: { light: '#fbfbfc', dark: '#1c1c1f' },
+    inputBg: { light: '#eef0f3', dark: '#262629' },
   },
   components: {
     Button: {
@@ -139,17 +142,17 @@ export const theme = createTheme({
         },
       },
     },
-    Checkbox: { defaultProps: { size: 'md', radius: 'sm' } },
+    Checkbox: { defaultProps: { size: 'md', radius: 'md' } },
     Switch: { defaultProps: { size: 'md', radius: 'xl' } },
-    SegmentedControl: { defaultProps: { size: 'md', radius: 'sm' } },
+    SegmentedControl: { defaultProps: { size: 'md', radius: 'lg' } },
     NativeSelect: { defaultProps: controlDefaults },
-    ActionIcon: { defaultProps: { size: 'lg', radius: 'sm', color: 'navy' } },
+    ActionIcon: { defaultProps: { size: 'lg', radius: 'lg', color: 'navy' } },
     NavLink: {
-      defaultProps: { radius: 'sm' },
+      defaultProps: { radius: 'lg' },
     },
     Paper: {
       defaultProps: {
-        radius: 'sm',
+        radius: 'xl',
         p: 'md',
         withBorder: false,
         shadow: 'sm',
@@ -162,7 +165,7 @@ export const theme = createTheme({
     },
     Card: {
       defaultProps: {
-        radius: 'sm',
+        radius: 'xl',
         padding: 'md',
         withBorder: false,
         shadow: 'sm',
@@ -174,10 +177,10 @@ export const theme = createTheme({
       },
     },
     Alert: {
-      defaultProps: { radius: 'sm' },
+      defaultProps: { radius: 'xl' },
     },
     Fieldset: {
-      defaultProps: { radius: 'sm', variant: 'filled' },
+      defaultProps: { radius: 'xl', variant: 'filled' },
       styles: {
         root: {
           backgroundColor: 'var(--bga-panel-bg)',
@@ -195,13 +198,21 @@ export const cssVariablesResolver: CSSVariablesResolver = (mantineTheme) => ({
     '--bga-page-bg': mantineTheme.other.pageBg.light,
     '--bga-panel-bg': mantineTheme.other.panelBg.light,
     '--bga-chrome-bg': mantineTheme.other.chromeBg.light,
+    '--bga-stage-bg': mantineTheme.other.stageBg.light,
     '--bga-input-bg': mantineTheme.other.inputBg.light,
+    '--bga-overlay-bg': mantineTheme.other.pageBg.light,
+    '--bga-stage-radius': '1.75rem',
+    '--bga-stage-shadow': mantineTheme.shadows.md,
   },
   dark: {
     '--mantine-color-body': mantineTheme.other.pageBg.dark,
     '--bga-page-bg': mantineTheme.other.pageBg.dark,
     '--bga-panel-bg': mantineTheme.other.panelBg.dark,
     '--bga-chrome-bg': mantineTheme.other.chromeBg.dark,
+    '--bga-stage-bg': mantineTheme.other.stageBg.dark,
     '--bga-input-bg': mantineTheme.other.inputBg.dark,
+    '--bga-overlay-bg': mantineTheme.other.pageBg.dark,
+    '--bga-stage-radius': '1.75rem',
+    '--bga-stage-shadow': mantineTheme.shadows.md,
   },
 });

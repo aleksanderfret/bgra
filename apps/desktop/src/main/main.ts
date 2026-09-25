@@ -69,6 +69,11 @@ import {
 } from '../uninstall/remove-ollama';
 import { runUninstall } from '../uninstall/run-uninstall';
 import { defaultUninstallSelection, parseUninstallSelection } from '../uninstall/selection';
+import {
+  browserWindowAdditionalArguments,
+  frostedWindowOptions,
+  supportsFrostedWindow,
+} from './window-appearance';
 
 if (typeof app === 'undefined') {
   console.error(
@@ -896,10 +901,12 @@ function createWindow(): Promise<void> {
     return Promise.resolve();
   }
 
+  const frosted = supportsFrostedWindow(process.platform);
   mainWindow = new BrowserWindow({
     width: 1100,
     height: 800,
     show: false,
+    ...frostedWindowOptions(process.platform),
     ...(process.platform === 'darwin'
       ? {
           titleBarStyle: 'hiddenInset' as const,
@@ -911,8 +918,11 @@ function createWindow(): Promise<void> {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // Sandboxed preload cannot import `app`; main decides eval allowance.
-      additionalArguments: app.isPackaged ? [] : ['--bga-eval-allowed'],
+      // Sandboxed preload cannot import `app`; main decides flags via argv.
+      additionalArguments: browserWindowAdditionalArguments({
+        evalAllowed: !app.isPackaged,
+        frosted,
+      }),
     },
   });
 
@@ -926,6 +936,7 @@ function createWindow(): Promise<void> {
     dark: nativeTheme.shouldUseDarkColors,
     locale: uiLocale,
     insetTitleBar: process.platform === 'darwin',
+    frosted,
   });
   const shown = new Promise<void>((resolve) => {
     mainWindow?.once('ready-to-show', () => {

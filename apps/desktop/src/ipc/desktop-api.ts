@@ -56,6 +56,8 @@ export interface DesktopApi {
   platform: 'darwin' | 'win32' | 'linux';
   /** Stage 6 Evaluation — never true when `app.isPackaged`. */
   evalAllowed: boolean;
+  /** Main enabled vibrancy / acrylic — UI must keep page wash translucent. */
+  frostedWindow: boolean;
   getSetupState: () => Promise<DesktopSetupState>;
   saveDiagnostics: () => Promise<{ path: string }>;
   markSetupComplete: () => Promise<DesktopSetupState>;

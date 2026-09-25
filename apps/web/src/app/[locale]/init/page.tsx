@@ -1,6 +1,5 @@
 import { SetupPage } from '@bga/pages/setup';
 import { notFound } from 'next/navigation';
-import { getTranslation } from '@/i18n/server';
 import { isLocale } from '@/i18n/settings';
 
 const InitRoute = async ({ params }: PageProps<'/[locale]/init'>) => {
@@ -10,8 +9,7 @@ const InitRoute = async ({ params }: PageProps<'/[locale]/init'>) => {
     notFound();
   }
 
-  const t = getTranslation(locale);
-  return <SetupPage t={t} />;
+  return <SetupPage />;
 };
 
 export default InitRoute;

@@ -466,7 +466,7 @@ export const LessonPanel: FC = () => {
 
   return (
     <Stack gap="lg" aria-label={t('teach.formLabel')}>
-      <Paper p="lg" radius="sm" shadow="sm">
+      <Paper p="lg">
         <Fieldset legend={t('rulesChat.game.label')} variant="unstyled">
           <GamePicker
             description={t('rulesChat.game.description')}
@@ -493,7 +493,7 @@ export const LessonPanel: FC = () => {
       </Paper>
 
       {expansionsForBase.length > 0 && (
-        <Paper p="lg" radius="sm" shadow="sm">
+        <Paper p="lg">
           <Fieldset legend={t('rulesChat.expansions.legend')} variant="unstyled">
             <Stack gap="xs">
               <Text size="sm" c="dimmed">
@@ -541,7 +541,7 @@ export const LessonPanel: FC = () => {
           </Button>
         )}
         {statusKey !== null && (
-          <Paper p="sm" radius="sm" shadow="sm" role="status" aria-live="polite">
+          <Paper p="sm" role="status" aria-live="polite">
             <Text size="sm">{t(statusKey)}</Text>
           </Paper>
         )}
@@ -556,7 +556,7 @@ export const LessonPanel: FC = () => {
       />
 
       {session !== null && progressTotal > 0 && (
-        <Paper p="md" radius="sm" shadow="sm" role="status">
+        <Paper p="md" role="status">
           <Text fw={500}>
             {t('teach.progress', { current: progressCurrent, total: progressTotal })}
           </Text>
