@@ -10,8 +10,9 @@ export type ActivityMessagePlacement = 'beside' | 'below';
 
 export interface ActivityProgressProps {
   view: ActivityView;
-  layout: 'page' | 'inline';
-  /** Where the label sits relative to the ring. Defaults: page → below, inline → beside. */
+  /** page = fullscreen overlay; embed = inside AppChrome stage; inline = compact row. */
+  layout: 'page' | 'embed' | 'inline';
+  /** Where the label sits relative to the ring. Defaults: page/embed → below, inline → beside. */
   messagePlacement?: ActivityMessagePlacement;
 }
 
@@ -48,12 +49,17 @@ export const ActivityProgress: FC<ActivityProgressProps> = ({ view, layout, mess
   const displayPercent = percent === null ? null : Math.round(percent);
   const dashOffset =
     percent === null ? RING_CIRCUMFERENCE : RING_CIRCUMFERENCE * (1 - percent / 100);
-  const placement = messagePlacement ?? (layout === 'page' ? 'below' : 'beside');
-  const shellClass = [
-    layout === 'page' ? classes.page : classes.inline,
-    placement === 'below' ? classes.below : classes.beside,
-  ].join(' ');
-  const ariaLabel = layout === 'page' ? pageTitle : inlineLabel;
+  const placement = messagePlacement ?? (layout === 'inline' ? 'beside' : 'below');
+  let layoutClass = classes.inline;
+  if (layout === 'page') {
+    layoutClass = classes.page;
+  } else if (layout === 'embed') {
+    layoutClass = classes.embed;
+  }
+  const shellClass = [layoutClass, placement === 'below' ? classes.below : classes.beside].join(
+    ' ',
+  );
+  const ariaLabel = layout === 'inline' ? inlineLabel : pageTitle;
 
   const mark = (
     <div className={classes.mark}>
@@ -95,14 +101,14 @@ export const ActivityProgress: FC<ActivityProgressProps> = ({ view, layout, mess
   );
 
   const copy =
-    layout === 'page' ? (
+    layout === 'inline' ? (
+      <Stack gap={4} className={classes.label} key={code ?? 'unknown'}>
+        <Text>{inlineLabel}</Text>
+      </Stack>
+    ) : (
       <Stack gap="0.35rem" className={classes.label}>
         <Text className={classes.pageTitle}>{pageTitle}</Text>
         {pageSecondary}
-      </Stack>
-    ) : (
-      <Stack gap={4} className={classes.label} key={code ?? 'unknown'}>
-        <Text>{inlineLabel}</Text>
       </Stack>
     );
 

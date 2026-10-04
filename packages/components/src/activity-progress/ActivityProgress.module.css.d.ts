@@ -1,5 +1,6 @@
 declare const classes: {
   readonly page: string;
+  readonly embed: string;
   readonly inline: string;
   readonly below: string;
   readonly beside: string;

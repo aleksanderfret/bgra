@@ -33,7 +33,8 @@ export const AssistantReadyGate: FC<AssistantReadyGateProps> = ({ children }) =>
       phase === 'ready');
 
   if (holdForBoot) {
-    return <ActivityProgress layout="page" view={bootReadinessToActivity(readiness)} />;
+    // embed — stay inside the stage; page layout is fixed and covered the nav.
+    return <ActivityProgress layout="embed" view={bootReadinessToActivity(readiness)} />;
   }
 
   return children;

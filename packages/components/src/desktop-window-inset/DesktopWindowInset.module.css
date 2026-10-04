@@ -29,6 +29,8 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  /* Do not set no-drag here — the title inset must inherit shell drag when
+     the window is already focused (sidebar-only drag was the regression). */
 }
 
 /* Clicks and typing must not move the window. */
@@ -57,7 +59,7 @@
 /*
  * Frosted Electron: one shared wash on the body (Teams-style). Keep in sync
  * with @bga/utils/frosted-wash and apps/desktop splash HTML.
- * Loaders stay transparent so they reuse this body layer (no double stack).
+ * Full-screen wait UIs use a near-invisible fill (not rgba 0) for hit-tests.
  */
 :global(html[data-bga-frosted]) {
   background: transparent;

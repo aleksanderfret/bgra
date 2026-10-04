@@ -13,17 +13,18 @@
   overflow: hidden;
   /* Browser: solid page colour. */
   background: var(--bga-overlay-bg, var(--mantine-color-body));
+  color: var(--mantine-color-text);
   text-align: center;
   /* Full-window wait: player can move the desktop window (Electron). */
   -webkit-app-region: drag;
 }
 
 /*
- * Frosted Electron: body already paints the splash wash once. A second fill
- * here stacked to ~opaque. Stay clear so vibrancy matches the splash.
+ * Frosted Electron: body already paints the splash wash. Keep a near-invisible
+ * fill so hit-testing still finds this drag layer (rgba 0 can miss clicks).
  */
 :global(html[data-bga-frosted]) .page {
-  background: transparent;
+  background: light-dark(rgba(255, 255, 255, 0.02), rgba(0, 0, 0, 0.02));
 }
 
 .inline {
@@ -31,6 +32,22 @@
   align-items: center;
   gap: 0.85rem;
   text-align: start;
+}
+
+/* Fills the AppChrome stage — never position:fixed (that covered the nav). */
+.embed {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+  min-height: 100%;
+  padding: 1rem;
+  text-align: center;
+  background: transparent;
+  -webkit-app-region: no-drag;
 }
 
 .below {

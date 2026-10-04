@@ -64,8 +64,11 @@
 }
 
 .navbar {
-  /* Only clear traffic lights — menu starts high like Teams. */
-  position: relative;
+  /*
+   * Do not set position here — AppShell requires position: fixed. A relative
+   * override puts the full-height navbar in normal flow, stacks main below it,
+   * and leaves either only the menu or only the page visible.
+   */
   padding-top: var(--bga-titlebar-inset, 0px);
   /* Left edge → buttons = buttons → divider = chrome gap. */
   padding-left: var(--bga-chrome-gap);
@@ -75,13 +78,14 @@
   box-sizing: border-box;
 }
 
-/* Soft 1px rule at the navbar’s right edge (after the right chrome gap). */
+/* Soft 1px rule: full window height at the navbar’s right edge. */
 .navbar::after {
   content: "";
+  /* Fixed navbar is the containing block — no relative needed on .navbar. */
   position: absolute;
-  top: var(--bga-titlebar-inset, 0px);
+  top: 0;
   right: 0;
-  bottom: var(--bga-chrome-gap);
+  bottom: 0;
   width: 1px;
   background: light-dark(
     color-mix(in srgb, var(--mantine-color-text) 5%, transparent),
@@ -107,13 +111,13 @@
 }
 
 /*
- * Fixed slot: 22px glyph centered in a 44px tile. Same inline pad collapsed
+ * Fixed slot: 28px glyph centered in a 60px tile. Same inline pad collapsed
  * and expanded so the icon X never jumps when the label appears.
  * Nested under .navbar so padding beats Mantine NavLink’s shorthand.
  */
 .navbar .navItem {
-  --bga-nav-icon: 1.375rem;
-  --bga-nav-tile: 44px;
+  --bga-nav-icon: 1.75rem;
+  --bga-nav-tile: 60px;
   --bga-nav-icon-pad: calc((var(--bga-nav-tile) - var(--bga-nav-icon)) / 2);
   min-height: var(--bga-nav-tile);
   height: var(--bga-nav-tile);
@@ -198,15 +202,15 @@
 }
 
 .collapseToggle {
-  min-height: 44px;
-  min-width: 44px;
-  height: 44px;
-  width: 44px;
+  min-height: 60px;
+  min-width: 60px;
+  height: 60px;
+  width: 60px;
   align-self: flex-start;
 }
 
 /*
- * Collapsed: highlight only the 44px icon tile. Same pad as expanded, label
+ * Collapsed: highlight only the icon tile. Same pad as expanded, label
  * clipped — glyph stays centered in the tile and does not move on expand.
  */
 .navbarCollapsed .navItem {
@@ -243,9 +247,12 @@
   height: 100%;
   overflow: hidden;
   box-sizing: border-box;
-  /* Divider→content and content→right edge (menu already outside main). */
-  padding-left: var(--bga-content-inline);
-  padding-right: var(--bga-content-inline);
+  /*
+   * Keep AppShell’s navbar/aside offsets (fixed chrome). Only replace the
+   * inner gutter — wiping --app-shell-navbar-offset slides content under the menu.
+   */
+  padding-left: calc(var(--app-shell-navbar-offset, 0rem) + var(--bga-content-inline));
+  padding-right: calc(var(--app-shell-aside-offset, 0rem) + var(--bga-content-inline));
 }
 
 /* Only the stage scrolls. Fills main until xxl caps width and centers it. */

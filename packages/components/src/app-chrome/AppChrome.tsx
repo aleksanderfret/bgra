@@ -45,14 +45,16 @@ const NAV_ITEMS: readonly NavItemConfig[] = [
   { view: 'settings', labelKey: 'settings', Icon: IconSettings },
 ];
 
-/** Nav chrome gutters (multiples of 4); icon size is a multiple of 2. */
+/**
+ * Equal chrome gaps left/right of the icon tile. Tile is large enough that
+ * collapsed width (gap+tile+gap) clears macOS traffic lights (~78px).
+ */
 const CHROME_GAP_PX = 12;
-const NAV_TILE_PX = 44;
-const NAVBAR_EXPANDED = 220;
-/** Desktop: left gap + tile + right gap (divider sits on the navbar’s right edge). */
+const NAV_TILE_PX = 60;
+const NAVBAR_EXPANDED = 240;
 const NAVBAR_COLLAPSED = CHROME_GAP_PX + NAV_TILE_PX + CHROME_GAP_PX;
 const FOOTER_HEIGHT = CHROME_GAP_PX + NAV_TILE_PX + CHROME_GAP_PX;
-const NAV_ICON_SIZE = 22;
+const NAV_ICON_SIZE = 28;
 
 const glyphProps = (selected: boolean) => ({
   size: NAV_ICON_SIZE,
