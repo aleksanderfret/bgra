@@ -11,6 +11,7 @@ export const ACTIVITY_CODES = [
   'pulling_models',
   'preparing_search',
   'reading_layout',
+  'preparing_library',
   'sending',
   'saving',
   'reading',
@@ -110,12 +111,34 @@ export const runtimeProgressToActivity = (progress: RuntimeProgress): ActivityVi
 
 export const enginePhaseToActivity = (phase: EnginePhase): ActivityView | null => {
   if (phase === 'starting') {
-    return { activity: 'preparing_search', percent: null };
+    // Generic boot wait — warmStage / catch-up from /health override this.
+    return { activity: 'starting_assistant', percent: null };
   }
   if (phase === 'reading_layout') {
     return { activity: 'reading_layout', percent: null };
   }
   return null;
+};
+
+/**
+ * Install IPC stages (download / Ollama / pull) win; once main emits
+ * `preparing_search`, /health owns the copy so warm stages and catch-up % show.
+ */
+export const resolveSetupWaitActivity = (
+  progress: RuntimeProgress | null,
+  boot: ActivityView,
+): ActivityView => {
+  if (progress === null) {
+    return boot;
+  }
+  if (
+    progress.stage === 'preparing_search' ||
+    progress.stage === 'ready' ||
+    progress.stage === 'error'
+  ) {
+    return boot;
+  }
+  return runtimeProgressToActivity(progress) ?? boot;
 };
 
 export const warmStageToActivity = (
@@ -125,6 +148,65 @@ export const warmStageToActivity = (
     return null;
   }
   return { activity: stage, percent: null };
+};
+
+/** Rotating helper lines while the long search-engine load has no real progress. */
+export const FINDING_RULES_TIP_COUNT = 10;
+export const FINDING_RULES_TIP_ROTATE_MS = 10_000;
+
+export const findingRulesTipIndex = (
+  elapsedMs: number,
+  tipCount: number = FINDING_RULES_TIP_COUNT,
+  rotateMs: number = FINDING_RULES_TIP_ROTATE_MS,
+): number => {
+  if (tipCount < 1) {
+    return 0;
+  }
+  return Math.floor(Math.max(0, elapsedMs) / rotateMs) % tipCount;
+};
+
+export const libraryCatchUpToActivity = (
+  current: number | null,
+  total: number | null,
+): ActivityView => {
+  let percent: number | null = null;
+  if (
+    typeof total === 'number' &&
+    Number.isFinite(total) &&
+    total >= 1 &&
+    typeof current === 'number' &&
+    Number.isFinite(current) &&
+    current >= 0
+  ) {
+    percent = clampPercent((100 * current) / total);
+  }
+  return {
+    activity: 'preparing_library',
+    percent,
+    ...(typeof current === 'number' ? { current } : {}),
+    ...(typeof total === 'number' ? { total } : {}),
+  };
+};
+
+export interface BootReadinessInput {
+  phase: EnginePhase;
+  warmStage: 'starting_assistant' | 'teaching_answers' | 'finding_rules' | null;
+  layoutIngest: boolean;
+  libraryCatchUp: boolean;
+  libraryCatchUpCurrent: number | null;
+  libraryCatchUpTotal: number | null;
+}
+
+/** Shared splash / gate / setup-wait mapping from /health-derived readiness. */
+export const bootReadinessToActivity = (input: BootReadinessInput): ActivityView => {
+  return (
+    warmStageToActivity(input.warmStage) ??
+    (input.layoutIngest ? { activity: 'reading_layout' as const, percent: null } : null) ??
+    (input.libraryCatchUp
+      ? libraryCatchUpToActivity(input.libraryCatchUpCurrent, input.libraryCatchUpTotal)
+      : null) ??
+    enginePhaseToActivity(input.phase) ?? { activity: 'starting_assistant', percent: null }
+  );
 };
 
 export const bootStageToActivity = (stage: ActivityCode): ActivityView => {

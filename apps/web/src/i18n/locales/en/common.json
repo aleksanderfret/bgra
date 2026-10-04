@@ -124,28 +124,40 @@
     "speechMissing": {
       "title": "Spoken answers are not ready yet",
       "body": "The microphone and spoken voice need one more download on this computer. Finish installing on the first-run screen, then try hold-to-talk again."
-    },
-    "libraryCatchUp": {
-      "body": "Checking that all your games are ready for questions. If you ask before this finishes, the answer may take a little longer."
     }
   },
   "startup": {
-    "loadingTitle": "Getting ready…",
-    "loadingBodyFirstRun": "The assistant opens when this computer is ready. The first time can take a minute.",
-    "loadingBodyReturning": "Starting the app…"
+    "initializingTitle": "Initializing the app…",
+    "bootingTitle": "Starting the app…",
+    "loadingBodyFirstRun": "First open can take a minute…",
+    "loadingBodyReturning": "Checking that everything is in place…"
   },
   "activity": {
     "unknown": "Still working…",
     "detail": "{{percent}}%",
-    "checking_computer": "Checking this computer…",
-    "starting_assistant": "Starting the assistant…",
-    "teaching_answers": "Teaching the assistant to answer questions…",
-    "finding_rules": "Learning to find rules in the rulebook faster…",
+    "checking_computer": "Checking that everything is in place…",
+    "starting_assistant": "Starting the app…",
+    "starting_assistantDetail": "Getting the assistant ready…",
+    "teaching_answers": "Loading models into memory…",
+    "finding_rules": "Loading the search engine…",
+    "findingRulesTips": {
+      "tip1": "Loading the search engine…",
+      "tip2": "Setting up faster rule lookup…",
+      "tip3": "Getting ready for quicker answers…",
+      "tip4": "Still loading search — hang tight…",
+      "tip5": "Warming up rule matching…",
+      "tip6": "Organizing how rules are found…",
+      "tip7": "Making search ready for your games…",
+      "tip8": "Building rule-search memory…",
+      "tip9": "Almost there — search is still loading…",
+      "tip10": "Finishing the search engine…"
+    },
     "downloading_installer": "Downloading the Ollama installer…",
     "waiting_for_ollama": "Waiting for Ollama to finish installing and start…",
     "pulling_models": "Downloading the models for this computer…",
     "preparing_search": "Preparing rulebook search…",
-    "reading_layout": "Reading your rulebooks again…",
+    "reading_layout": "Refreshing rulebook page layouts…",
+    "preparing_library": "Making sure your games are ready for questions…",
     "sending": "Sending the rulebook…",
     "saving": "Saving the file…",
     "reading": "Reading the pages…",

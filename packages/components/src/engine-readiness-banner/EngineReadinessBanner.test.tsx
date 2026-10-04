@@ -97,6 +97,32 @@ describe('EngineReadinessBanner', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('stays quiet during library catch-up while phase is already ready', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          components: {
+            retrieval_loading: false,
+            reranker: true,
+            library_catch_up: true,
+          },
+          libraryCatchUpCurrent: 0,
+          libraryCatchUpTotal: 3,
+        }),
+      }),
+    );
+
+    render(<EngineReadinessBanner />, 'en');
+
+    await waitFor(() => {
+      expect(vi.mocked(fetch)).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('explains when search never started and offers try again', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,

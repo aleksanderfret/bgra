@@ -1,0 +1,6 @@
+export {
+  FROSTED_INPUT_WASH,
+  FROSTED_PAGE_WASH,
+  FROSTED_PANEL_WASH,
+  FROSTED_STAGE_WASH,
+} from './wash';

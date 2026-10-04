@@ -30,6 +30,7 @@ const stubDesktopApi = (
     },
   }),
   runUninstall: async () => ({ steps: [], allSelectedOk: true }),
+  setPreferredColorScheme: async () => ({ ok: true as const }),
 });
 
 describe('DesktopWindowInset', () => {
@@ -64,7 +65,7 @@ describe('DesktopWindowInset', () => {
     expect(drag).not.toBeNull();
     expect(document.querySelector(`.${styles.content}`)).not.toBeNull();
     expect(document.querySelector(`.${styles.shell}`)).not.toBeNull();
-    expect(document.documentElement.style.getPropertyValue('--bga-titlebar-inset')).toBe('36px');
+    expect(document.documentElement.style.getPropertyValue('--bga-titlebar-inset')).toBe('44px');
   });
 
   it('marks the document when the Electron window is frosted', () => {

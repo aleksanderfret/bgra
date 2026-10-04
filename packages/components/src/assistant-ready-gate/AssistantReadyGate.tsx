@@ -2,7 +2,7 @@
 
 import { ActivityProgress } from '@bga/components/activity-progress';
 import { useEngineReadiness } from '@bga/hooks/use-engine-readiness';
-import { enginePhaseToActivity, warmStageToActivity } from '@bga/utils/activity-progress';
+import { bootReadinessToActivity } from '@bga/utils/activity-progress';
 import { usePathname } from 'next/navigation';
 import type { FC, ReactNode } from 'react';
 
@@ -10,24 +10,30 @@ export interface AssistantReadyGateProps {
   children: ReactNode;
 }
 
-const FALLBACK_VIEW = { activity: 'starting_assistant' as const, percent: null };
-
 export const AssistantReadyGate: FC<AssistantReadyGateProps> = ({ children }) => {
   const pathname = usePathname();
-  const { phase, warmStage, everReady } = useEngineReadiness();
+  const readiness = useEngineReadiness();
+  const { phase, everReady, layoutIngest, libraryCatchUp, hasPolled } = readiness;
+  // Mounted under AppChrome in (main); /init is outside that tree.
   const onInit = pathname.includes('/init');
 
-  if (onInit) {
+  if (onInit || phase === 'search_unavailable' || phase === 'offline') {
     return children;
   }
 
-  if (phase === 'search_unavailable' || phase === 'offline') {
-    return children;
-  }
+  // Wait for the first /health poll so a post-splash paint does not flash the
+  // generic "starting" loader over a shell that already waited for shellReady.
+  const holdForBoot =
+    hasPolled &&
+    !everReady &&
+    (phase === 'starting' ||
+      phase === 'reading_layout' ||
+      layoutIngest ||
+      libraryCatchUp ||
+      phase === 'ready');
 
-  if (!everReady && (phase === 'starting' || phase === 'reading_layout')) {
-    const view = warmStageToActivity(warmStage) ?? enginePhaseToActivity(phase) ?? FALLBACK_VIEW;
-    return <ActivityProgress layout="page" view={view} />;
+  if (holdForBoot) {
+    return <ActivityProgress layout="page" view={bootReadinessToActivity(readiness)} />;
   }
 
   return children;

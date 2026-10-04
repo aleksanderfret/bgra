@@ -124,28 +124,40 @@
     "speechMissing": {
       "title": "Odpowiedzi na głos nie są jeszcze gotowe",
       "body": "Mikrofon i głos mówiony wymagają jeszcze jednego pobrania na tym komputerze. Dokończ instalację na ekranie pierwszego uruchomienia, a potem spróbuj przytrzymać mikrofon ponownie."
-    },
-    "libraryCatchUp": {
-      "body": "Sprawdzam, czy wszystkie Twoje gry są gotowe do pytań. Jeśli zapytasz wcześniej, odpowiedź może chwilę poczekać."
     }
   },
   "startup": {
-    "loadingTitle": "Przygotowuję aplikację…",
-    "loadingBodyFirstRun": "Asystent otworzy się, gdy wszystko będzie gotowe. Za pierwszym razem może to chwilę potrwać.",
-    "loadingBodyReturning": "Trwa rozruch aplikacji…"
+    "initializingTitle": "Inicjalizacja aplikacji…",
+    "bootingTitle": "Uruchamiam aplikację…",
+    "loadingBodyFirstRun": "Pierwsze uruchomienie może chwilę potrwać…",
+    "loadingBodyReturning": "Sprawdzam, czy wszystko jest na miejscu…"
   },
   "activity": {
     "unknown": "Nadal pracuję…",
     "detail": "{{percent}}%",
-    "checking_computer": "Sprawdzam ten komputer…",
-    "starting_assistant": "Uruchamiam asystenta…",
-    "teaching_answers": "Uczę asystenta odpowiadać na pytania…",
-    "finding_rules": "Uczę się szybciej znajdować reguły w instrukcji…",
+    "checking_computer": "Sprawdzam, czy wszystko jest na miejscu…",
+    "starting_assistant": "Uruchamiam aplikację…",
+    "starting_assistantDetail": "Przygotowuję asystenta do pracy…",
+    "teaching_answers": "Wczytuję modele do pamięci…",
+    "finding_rules": "Wczytuję silnik wyszukiwania…",
+    "findingRulesTips": {
+      "tip1": "Wczytuję silnik wyszukiwania…",
+      "tip2": "Układam skróty do reguł…",
+      "tip3": "Przygotowuję szybsze odpowiedzi…",
+      "tip4": "Nadal ładuję wyszukiwanie — jeszcze chwilę…",
+      "tip5": "Rozgrzewam dopasowywanie reguł…",
+      "tip6": "Układam sposób szukania w instrukcjach…",
+      "tip7": "Przygotowuję wyszukiwanie do Twoich gier…",
+      "tip8": "Składam pamięć wyszukiwania reguł…",
+      "tip9": "Prawie gotowe — wyszukiwanie nadal się ładuje…",
+      "tip10": "Domkuję silnik wyszukiwania…"
+    },
     "downloading_installer": "Pobieram instalator Ollamy…",
     "waiting_for_ollama": "Czekam, aż Ollama dokończy instalację i się uruchomi…",
     "pulling_models": "Pobieram modele na ten komputer…",
-    "preparing_search": "Przygotowuję wyszukiwanie w instrukcjach…",
-    "reading_layout": "Ponownie czytam Twoje instrukcje…",
+    "preparing_search": "Przygotowuję wyszukiwanie…",
+    "reading_layout": "Odświeżam układ stron instrukcji…",
+    "preparing_library": "Sprawdzam, czy gry są gotowe do pytań…",
     "sending": "Wysyłam instrukcję…",
     "saving": "Zapisuję plik…",
     "reading": "Czytam strony…",

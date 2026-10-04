@@ -8,7 +8,7 @@ export interface UninstallPageProps {
 }
 
 export const UninstallPage: FC<UninstallPageProps> = ({ t }) => (
-  <Stack gap="xl" maw={640} mx="auto" py="xl" px="lg" w="100%">
+  <Stack gap="xl" py="xl" px={0} w="100%">
     <Stack gap={4}>
       <Title order={1}>{t('uninstall.title')}</Title>
       <Text c="dimmed">{t('uninstall.subtitle')}</Text>

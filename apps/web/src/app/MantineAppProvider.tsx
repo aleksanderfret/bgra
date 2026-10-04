@@ -3,6 +3,7 @@
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import type { FC, ReactNode } from 'react';
+import { NativeThemeSync } from '@/app/NativeThemeSync';
 import { cssVariablesResolver, DEFAULT_COLOR_SCHEME, theme } from '@/app/theme';
 
 export interface MantineAppProviderProps {
@@ -19,6 +20,7 @@ export const MantineAppProvider: FC<MantineAppProviderProps> = ({ children }) =>
     cssVariablesResolver={cssVariablesResolver}
     defaultColorScheme={DEFAULT_COLOR_SCHEME}
   >
+    <NativeThemeSync />
     <Notifications />
     {children}
   </MantineProvider>

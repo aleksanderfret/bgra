@@ -234,6 +234,8 @@ class HealthReport(WireModel):
     models: dict[str, str]
     missing_models: list[str] = Field(default_factory=list)
     warm_stage: WarmStage | None = None
+    library_catch_up_current: int | None = None
+    library_catch_up_total: int | None = None
 
 
 class GameCatalogueItem(WireModel):

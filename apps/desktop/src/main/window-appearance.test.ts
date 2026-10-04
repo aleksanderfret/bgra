@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   browserWindowAdditionalArguments,
   frostedWindowOptions,
+  isPreferredColorScheme,
+  nativeThemeSourceForPreference,
   supportsFrostedWindow,
 } from './window-appearance';
 
@@ -48,5 +50,18 @@ describe('browserWindowAdditionalArguments', () => {
       '--bga-eval-allowed',
       '--bga-frosted-window',
     ]);
+  });
+});
+
+describe('nativeThemeSourceForPreference', () => {
+  it('follows the app preference so vibrancy matches in-app light/dark', () => {
+    expect(nativeThemeSourceForPreference('auto')).toBe('system');
+    expect(nativeThemeSourceForPreference('light')).toBe('light');
+    expect(nativeThemeSourceForPreference('dark')).toBe('dark');
+  });
+
+  it('accepts only known preference strings', () => {
+    expect(isPreferredColorScheme('dark')).toBe(true);
+    expect(isPreferredColorScheme('nope')).toBe(false);
   });
 });

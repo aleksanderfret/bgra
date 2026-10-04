@@ -45,10 +45,13 @@ const NAV_ITEMS: readonly NavItemConfig[] = [
   { view: 'settings', labelKey: 'settings', Icon: IconSettings },
 ];
 
-/** Same left inset in both modes so icons do not jump horizontally. */
+/** Nav chrome gutters (multiples of 4); icon size is a multiple of 2. */
+const CHROME_GAP_PX = 12;
+const NAV_TILE_PX = 44;
 const NAVBAR_EXPANDED = 220;
-const NAVBAR_COLLAPSED = 68;
-const FOOTER_HEIGHT = 68;
+/** Desktop: left gap + tile + right gap (divider sits on the navbar’s right edge). */
+const NAVBAR_COLLAPSED = CHROME_GAP_PX + NAV_TILE_PX + CHROME_GAP_PX;
+const FOOTER_HEIGHT = CHROME_GAP_PX + NAV_TILE_PX + CHROME_GAP_PX;
 const NAV_ICON_SIZE = 22;
 
 const glyphProps = (selected: boolean) => ({
@@ -84,7 +87,7 @@ const SideNavItem: FC<SideNavItemProps> = ({
   };
 
   return (
-    <Tooltip label={label} disabled={!collapsed} position="right">
+    <Tooltip label={label} disabled={!collapsed} position="right" radius="md">
       <NavLink
         href={href}
         label={label}
@@ -185,7 +188,7 @@ export const AppChrome: FC<AppChromeProps> = ({ children }) => {
       withBorder={false}
     >
       {isDesktop ? (
-        <AppShell.Navbar px="sm" pb="sm" withBorder={false} aria-label={t('appNav.label')}>
+        <AppShell.Navbar withBorder={false} aria-label={t('appNav.label')}>
           <Stack className={classes.navStack} justify="space-between" gap="sm">
             <Stack className={classes.navList} gap={4}>
               {NAV_ITEMS.map(({ view, labelKey, Icon }) => (
@@ -201,7 +204,7 @@ export const AppChrome: FC<AppChromeProps> = ({ children }) => {
                 />
               ))}
             </Stack>
-            <Tooltip label={collapseLabel} position="right">
+            <Tooltip label={collapseLabel} position="right" radius="md">
               <ActionIcon
                 type="button"
                 variant="subtle"
@@ -225,7 +228,7 @@ export const AppChrome: FC<AppChromeProps> = ({ children }) => {
       </AppShell.Main>
 
       {isDesktop ? null : (
-        <AppShell.Footer p="xs" withBorder={false}>
+        <AppShell.Footer withBorder={false}>
           <nav className={classes.bottomTabs} aria-label={t('appNav.label')}>
             {NAV_ITEMS.map(({ view, labelKey, Icon }) => (
               <BottomNavItem

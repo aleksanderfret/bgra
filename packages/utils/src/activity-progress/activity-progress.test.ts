@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   blendUploadPercent,
+  bootReadinessToActivity,
   bootStageToActivity,
   enginePhaseToActivity,
+  findingRulesTipIndex,
   ingestProgressToActivity,
   isActivityCode,
+  libraryCatchUpToActivity,
+  resolveSetupWaitActivity,
   runtimeProgressToActivity,
   sendingActivity,
   UPLOAD_BAND_END,
@@ -65,7 +69,7 @@ describe('runtimeProgressToActivity', () => {
 describe('enginePhaseToActivity', () => {
   it('maps wait phases and ignores recovery', () => {
     expect(enginePhaseToActivity('starting')).toEqual({
-      activity: 'preparing_search',
+      activity: 'starting_assistant',
       percent: null,
     });
     expect(enginePhaseToActivity('reading_layout')).toEqual({
@@ -78,12 +82,122 @@ describe('enginePhaseToActivity', () => {
   });
 });
 
+describe('findingRulesTipIndex', () => {
+  it('rotates through tips on a fixed cadence', () => {
+    expect(findingRulesTipIndex(0, 10, 10_000)).toBe(0);
+    expect(findingRulesTipIndex(9_999, 10, 10_000)).toBe(0);
+    expect(findingRulesTipIndex(10_000, 10, 10_000)).toBe(1);
+    expect(findingRulesTipIndex(100_000, 10, 10_000)).toBe(0);
+  });
+});
+
+describe('resolveSetupWaitActivity', () => {
+  const bootFinding = { activity: 'finding_rules' as const, percent: null };
+  const bootCatchUp = {
+    activity: 'preparing_library' as const,
+    percent: 50,
+    current: 2,
+    total: 4,
+  };
+
+  it('lets Install stages win over boot copy', () => {
+    expect(resolveSetupWaitActivity({ stage: 'pulling_models' }, bootFinding)).toEqual({
+      activity: 'pulling_models',
+      percent: null,
+    });
+  });
+
+  it('does not let preparing_search mask warm stages or catch-up percent', () => {
+    expect(resolveSetupWaitActivity({ stage: 'preparing_search' }, bootFinding)).toEqual(
+      bootFinding,
+    );
+    expect(resolveSetupWaitActivity({ stage: 'preparing_search' }, bootCatchUp)).toEqual(
+      bootCatchUp,
+    );
+    expect(resolveSetupWaitActivity({ stage: 'ready' }, bootCatchUp)).toEqual(bootCatchUp);
+  });
+});
+
 describe('bootStageToActivity', () => {
   it('never invents a percent', () => {
     expect(bootStageToActivity('checking_computer')).toEqual({
       activity: 'checking_computer',
       percent: null,
     });
+  });
+});
+
+describe('libraryCatchUpToActivity', () => {
+  it('maps finished/total into a percent when total is at least one', () => {
+    expect(libraryCatchUpToActivity(1, 4)).toEqual({
+      activity: 'preparing_library',
+      percent: 25,
+      current: 1,
+      total: 4,
+    });
+  });
+
+  it('stays indeterminate when total is zero or missing', () => {
+    expect(libraryCatchUpToActivity(0, 0)).toEqual({
+      activity: 'preparing_library',
+      percent: null,
+      current: 0,
+      total: 0,
+    });
+    expect(libraryCatchUpToActivity(null, null)).toEqual({
+      activity: 'preparing_library',
+      percent: null,
+    });
+  });
+});
+
+describe('bootReadinessToActivity', () => {
+  it('prefers warm stages, then layout, then catch-up, then phase', () => {
+    expect(
+      bootReadinessToActivity({
+        phase: 'starting',
+        warmStage: 'finding_rules',
+        layoutIngest: true,
+        libraryCatchUp: true,
+        libraryCatchUpCurrent: 1,
+        libraryCatchUpTotal: 4,
+      }),
+    ).toEqual({ activity: 'finding_rules', percent: null });
+    expect(
+      bootReadinessToActivity({
+        phase: 'ready',
+        warmStage: null,
+        layoutIngest: true,
+        libraryCatchUp: true,
+        libraryCatchUpCurrent: 0,
+        libraryCatchUpTotal: 2,
+      }),
+    ).toEqual({ activity: 'reading_layout', percent: null });
+    expect(
+      bootReadinessToActivity({
+        phase: 'ready',
+        warmStage: null,
+        layoutIngest: false,
+        libraryCatchUp: true,
+        libraryCatchUpCurrent: 1,
+        libraryCatchUpTotal: 4,
+      }),
+    ).toEqual({
+      activity: 'preparing_library',
+      percent: 25,
+      current: 1,
+      total: 4,
+    });
+    expect(
+      bootReadinessToActivity({
+        phase: 'starting',
+        warmStage: null,
+        layoutIngest: false,
+        libraryCatchUp: false,
+        libraryCatchUpCurrent: null,
+        libraryCatchUpTotal: null,
+      }),
+    ).toEqual({ activity: 'starting_assistant', percent: null });
   });
 });
 
