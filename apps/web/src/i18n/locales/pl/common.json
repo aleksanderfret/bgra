@@ -173,7 +173,8 @@
     "label": "Język interfejsu",
     "pl": "Polski",
     "en": "English",
-    "ensuringVoice": "Przygotowuję głos mówiony dla tego języka…"
+    "ensuringVoice": "Przygotowuję głos mówiony dla tego języka…",
+    "ensureVoiceFailed": "Nie udało się przygotować głosu mówionego dla tego języka. Spróbuj przełączyć jeszcze raz za chwilę."
   },
   "colorScheme": {
     "label": "Motyw",
@@ -292,7 +293,8 @@
     "lesson_busy": "Nadal kończę poprzedni krok. Poczekaj chwilę i kontynuuj.",
     "lesson_complete": "To była ostatnia część tej lekcji. Możesz zacząć od nowa w każdej chwili albo zadać pytanie.",
     "speech_empty": "Nie usłyszałem żadnych słów. Przytrzymaj mikrofon i zapytaj jeszcze raz, trochę głośniej.",
-    "speech_invalid_audio": "Tego nagrania nie dało się użyć. Przytrzymaj mikrofon i spróbuj ponownie."
+    "speech_invalid_audio": "Tego nagrania nie dało się użyć. Przytrzymaj mikrofon i spróbuj ponownie.",
+    "speech_voice_missing": "Nie udało się przygotować głosu mówionego dla tego języka, więc odpowiem tylko tekstem."
   },
   "setup": {
     "title": "Pierwsze uruchomienie",

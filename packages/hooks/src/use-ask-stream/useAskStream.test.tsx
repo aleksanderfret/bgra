@@ -111,4 +111,39 @@ describe('useAskStream', () => {
     expect(result.current.state.text).toBe('');
     expect(result.current.state.isStreaming).toBe(false);
   });
+
+  it('posts multipart FormData when audio is provided', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('data: {"type":"done","answerId":"a1","groundedness":"grounded"}\n\n', {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useAskStream());
+    const wav = new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/wav' });
+
+    await act(async () => {
+      await result.current.ask(
+        {
+          gameId: 'azul',
+          question: '.',
+          mode: 'arbitrate',
+          speak: false,
+          locale: 'en',
+        },
+        { audio: wav },
+      );
+    });
+
+    expect(fetchMock).toHaveBeenCalled();
+    const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
+    expect(init.body).toBeInstanceOf(FormData);
+    const form = init.body as FormData;
+    expect(form.get('gameId')).toBe('azul');
+    expect(form.get('speak')).toBe('false');
+    expect(form.get('locale')).toBe('en');
+    expect(form.get('audio')).toBeInstanceOf(Blob);
+  });
 });

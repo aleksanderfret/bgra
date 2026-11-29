@@ -173,7 +173,8 @@
     "label": "Interface language",
     "pl": "Polski",
     "en": "English",
-    "ensuringVoice": "Preparing the spoken voice for this language…"
+    "ensuringVoice": "Preparing the spoken voice for this language…",
+    "ensureVoiceFailed": "Couldn’t prepare the spoken voice for this language. Try switching again in a moment."
   },
   "colorScheme": {
     "label": "Color scheme",
@@ -292,7 +293,8 @@
     "lesson_busy": "I am still finishing the previous step. Wait a moment, then continue.",
     "lesson_complete": "That was the last part of this lesson. You can start again anytime, or ask a question.",
     "speech_empty": "I didn’t catch any words. Hold the mic and ask again a little louder.",
-    "speech_invalid_audio": "That recording couldn’t be used. Hold the mic and try again."
+    "speech_invalid_audio": "That recording couldn’t be used. Hold the mic and try again.",
+    "speech_voice_missing": "I couldn’t prepare the spoken voice for this language, so I’ll answer in text only."
   },
   "setup": {
     "title": "First-run setup",

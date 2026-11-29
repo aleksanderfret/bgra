@@ -27,4 +27,5 @@ export const NOTICE_CODES = [
   'sources_disagree',
   'speech_empty',
   'speech_invalid_audio',
+  'speech_voice_missing',
 ] as const;

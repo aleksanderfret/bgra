@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
-from rag_engine.pull_models import ollama_fields, pull_profile
+from rag_engine.pull_models import main, ollama_fields, pull_profile
 from rag_engine.settings import PROFILES, Settings
 
 
@@ -52,3 +52,56 @@ def test_pull_profile_confirms_when_all_present(
 
     captured = capsys.readouterr()
     assert "verified as installed" in captured.out
+
+
+def test_pull_profile_uses_locale_voice_not_profile_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pulled: list[str] = []
+
+    monkeypatch.setattr(
+        "rag_engine.pull_models.pull_ollama_model",
+        lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setattr(
+        "rag_engine.pull_models.ollama_tags",
+        lambda *_args, **_kwargs: {
+            "qwen3:30b-a3b-instruct-2507-q4_K_M",
+            "bge-m3",
+        },
+    )
+    monkeypatch.setattr(
+        "rag_engine.pull_models.pull_huggingface_snapshot",
+        lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setattr(
+        "rag_engine.pull_models.pull_piper_voice",
+        lambda voice, _progress: pulled.append(voice),
+    )
+    monkeypatch.setattr(
+        "rag_engine.speech.backend.speech_backend_name",
+        lambda _platform=None: "mlx-whisper",
+    )
+
+    settings = Settings(model_profile="starter-32gb")
+    assert settings.profile.tts_voice == "pl_PL-bass-high"
+    pull_profile(settings, locale="en")
+
+    assert pulled == ["en_US-lessac-medium"]
+
+
+def test_main_forwards_locale(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+
+    def fake_pull(
+        settings: Settings,
+        *,
+        progress: object = None,
+        skip_huggingface: bool = False,
+        locale: str | None = None,
+    ) -> None:
+        seen["locale"] = locale
+
+    monkeypatch.setattr("rag_engine.pull_models.pull_profile", fake_pull)
+    assert main(["--profile", "starter-32gb", "--locale", "en"]) == 0
+    assert seen["locale"] == "en"

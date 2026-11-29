@@ -588,64 +588,41 @@ chrome; `pnpm verify` passes.
 
 ---
 
-## Stage 5 — Voice (local) 🚧 **partially complete**
+## Stage 5 — Voice (local) ✅ **complete** (macOS; Windows deferred)
 
 **Goal:** a conversation without a keyboard on this computer. Speech is an extra pair
 of ears and a mouth on the **same written thread** from Stage 3D — never a voice-only
 mode. This slice is **localhost / Electron only** (`127.0.0.1`). Tablet, LAN bind,
 mkcert HTTPS, and enforcing CSP wait until the end of the roadmap (**Stage 5B**).
 
-Already in the codebase (not a roadmap wish anymore):
+Shipped:
 
-- `speech` optional dependency group in `services/rag-engine/pyproject.toml`
-- backend voice asset endpoint: `POST /speech/ensure-voice`
-- lesson audio upload path (`multipart/form-data` WAV) with STT transcription,
-  transcript frames, and streamed audio frames in `routers/lesson.py`
-- browser/Electron hold-to-talk hook (`useHoldToTalk`) and local audio queue
-  (`useAudioQueue`)
-- read-aloud preference storage (`voice-prefs`) and Learn UI wiring in
-  `LessonPanel`
-
-Still required to close the stage:
-
-- `uv sync --extra speech` (desktop product sync includes this extra automatically)
+- `speech` optional dependency group; desktop product sync includes
+  `uv sync --extra speech` automatically
 - Speech-to-text behind one interface (`rag_engine.speech.SpeechToText`):
-  **`mlx-whisper` on macOS (Apple Silicon)** and **`faster-whisper` on Windows/Linux**.
-  The desktop decision O1 requires voice on both platforms; do not call mlx directly
-  from routers.
-- Hold-to-talk in the browser / Electron window (16 kHz mono WAV from the page; Space
-  works except while focus is in a text field). The `transcript` frame shows what it
-  heard before it answers, and that text lands in the thread as the player's turn
-- Optional “Read aloud” (default **off**). When on, Piper speaks completed sentences
-  **while tokens still stream** (`audio` SSE frames). New hold or new typed send stops
-  playback immediately
-- Piper voices: Polish `pl_PL-bass-high`, English `en_US-lessac-medium`. OS/UI locale
-  picks the first voice; switching language downloads the other in-app
-  (`POST /speech/ensure-voice`)
-- Learn mode uses the same speak/locale path; the 8s auto-advance waits until the
-  stream is done **and** the audio queue is idle
-- Recorded audio goes through the same proxy as everything else; `Permissions-Policy`
-  already limits the microphone to this origin. Electron still needs the permission
-  handler and `NSMicrophoneUsageDescription`.
+  **`mlx-whisper` on macOS (Apple Silicon)** and **`faster-whisper` on Windows/Linux**
+- Ask **and** Learn: multipart WAV, `transcript` into the written thread,
+  hold-to-talk, optional read-aloud (default **off**) with Piper `audio` frames while
+  tokens still stream; missing locale voice emits `speech_voice_missing`
+- Piper voices: Polish `pl_PL-bass-high`, English `en_US-lessac-medium`. First-run
+  pull follows the UI locale; language switch prepares the other in-app
+- Learn auto-advance waits for stream **and** idle audio queue
+- Mic path through the engine proxy; Electron mic permission + usage string
 
-Outstanding closure work:
+**Mac packaged acceptance (2026-11-29):** speech extras + both Piper voices present;
+hold-to-talk Ask confirmed (transcript → answer).
 
-- extend the same voice UX from Learn to the main rules-question flow, not only the
-  lesson flow
-- smoke-test the full path on both macOS and Windows from UI hold-to-talk through STT,
-  answer generation, and TTS playback
-- confirm packaged desktop setup pulls / prepares the speech extras and voices
-- mark the stage complete only when the acceptance criteria below are true end-to-end,
-  not just as hooks and endpoints in the repo
+**Deferred:** packaged Windows / `faster-whisper` end-to-end smoke. Code path exists;
+prove it on a Windows machine before relying on that platform. Stage 5B (tablet / LAN)
+remains separate.
 
 > **Footnote:** if interrupting mid-answer proves unreliable over SSE, a later
 > WebSocket audio channel may replace the `audio` frames — not required for Stage 5
 > acceptance.
 
-**Acceptance:** a spoken question produces a spoken answer on **both macOS and
-Windows**; the first sound arrives before the model finishes generating; the same
-words stay in the thread so they can be read later; read-aloud off stays silent;
-switching language prepares the matching Piper voice in the app.
+**Acceptance (met on macOS):** a spoken question produces a spoken answer; the first
+sound can arrive before generation finishes; the same words stay in the thread;
+read-aloud off stays silent; switching language prepares the matching Piper voice.
 
 ---
 

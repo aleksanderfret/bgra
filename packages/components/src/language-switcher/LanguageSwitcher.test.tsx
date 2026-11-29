@@ -62,4 +62,13 @@ describe('LanguageSwitcher', () => {
 
     expect(replace).toHaveBeenCalledWith('/pl/games/azul');
   });
+
+  it('shows a failure message when ensure-voice cannot prepare the voice', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+    render(<LanguageSwitcher />, 'en');
+
+    await userEvent.click(screen.getByRole('radio', { name: en.language.pl }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.language.ensureVoiceFailed);
+  });
 });
