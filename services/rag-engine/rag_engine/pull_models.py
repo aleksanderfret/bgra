@@ -13,8 +13,10 @@ import sys
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from typing import Literal
 
 from rag_engine.settings import PROFILES, ModelProfile, Settings, get_settings
+from rag_engine.speech.voices import voice_for_locale
 
 ProgressCallback = Callable[[str], None]
 
@@ -99,6 +101,7 @@ def pull_profile(
     *,
     progress: ProgressCallback | None = None,
     skip_huggingface: bool = False,
+    locale: Literal["en", "pl"] | None = None,
 ) -> None:
     profile = settings.profile
     _log(f"Profile: {settings.model_profile}", progress)
@@ -141,7 +144,8 @@ def pull_profile(
             fw_repo = f"Systran/faster-whisper-{stt_id}"
             _log(f"pulling faster-whisper weights: {fw_repo}", progress)
             pull_huggingface_snapshot(fw_repo, progress)
-        pull_piper_voice(profile.tts_voice, progress)
+        voice = voice_for_locale(locale) if locale is not None else profile.tts_voice
+        pull_piper_voice(voice, progress)
 
     _log("Done.", progress)
 
@@ -158,11 +162,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Only pull Ollama tags (used by the shell helper during early stages)",
     )
+    parser.add_argument(
+        "--locale",
+        choices=("en", "pl"),
+        default=None,
+        help="Pull the Piper voice for this UI locale instead of the profile default",
+    )
     args = parser.parse_args(argv)
 
     settings = Settings(model_profile=args.profile) if args.profile else get_settings()
 
-    pull_profile(settings, skip_huggingface=args.skip_huggingface)
+    pull_profile(settings, skip_huggingface=args.skip_huggingface, locale=args.locale)
     return 0
 
 

@@ -127,7 +127,7 @@ const WAIT_NOTICES = [
 ] as const;
 
 /** Mic / WAV failures — not "the rulebook had nothing". */
-const SPEECH_NOTICES = ['speech_empty', 'speech_invalid_audio'] as const;
+const SPEECH_NOTICES = ['speech_empty', 'speech_invalid_audio', 'speech_voice_missing'] as const;
 
 type WaitNotice = (typeof WAIT_NOTICES)[number];
 

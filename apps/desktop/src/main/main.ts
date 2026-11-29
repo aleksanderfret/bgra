@@ -528,7 +528,7 @@ async function pullProfileModels(): Promise<void> {
       ? spawnLogged({
           label: 'pull-models',
           command: enginePythonCommandForSpawn(),
-          args: ['-m', 'rag_engine.pull_models', '--profile', profile],
+          args: ['-m', 'rag_engine.pull_models', '--profile', profile, '--locale', uiLocale],
           cwd: engineDir,
           env: pullEnv,
           logPath: join(app.getPath('userData'), 'logs', 'pull-models.log'),
@@ -536,7 +536,16 @@ async function pullProfileModels(): Promise<void> {
       : spawnLogged({
           label: 'pull-models',
           command: uvCommandForSpawn(uvPath),
-          args: ['run', 'python', '-m', 'rag_engine.pull_models', '--profile', profile],
+          args: [
+            'run',
+            'python',
+            '-m',
+            'rag_engine.pull_models',
+            '--profile',
+            profile,
+            '--locale',
+            uiLocale,
+          ],
           cwd: engineDir,
           env: pullEnv,
           logPath: join(app.getPath('userData'), 'logs', 'pull-models.log'),

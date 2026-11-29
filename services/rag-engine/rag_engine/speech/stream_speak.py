@@ -8,10 +8,15 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 
-from rag_engine.contract import AudioEvent, StatusEvent, TokenEvent
+from rag_engine.contract import AudioEvent, NoticeEvent, StatusEvent, TokenEvent
 from rag_engine.speech.sentences import flush_completed_sentences, force_flush_remainder
 from rag_engine.speech.tts import AUDIO_MIME_WAV, synthesize_sentence_wav
-from rag_engine.speech.voices import AppLocale, voice_for_locale
+from rag_engine.speech.voices import (
+    AppLocale,
+    ensure_piper_voice,
+    voice_for_locale,
+    voice_is_ready,
+)
 from rag_engine.sse import encode_event
 
 logger = logging.getLogger(__name__)
@@ -39,6 +44,25 @@ async def speak_alongside_tokens(
         return
 
     voice = voice_for_locale(locale)
+    if not voice_is_ready(storage_dir, voice):
+        try:
+            await asyncio.to_thread(ensure_piper_voice, storage_dir, locale)
+        except Exception:
+            logger.exception("Could not prepare Piper voice for locale %s", locale)
+            yield encode_event(NoticeEvent(code="speech_voice_missing", params={}))
+            async for text in token_texts:
+                if await is_disconnected():
+                    return
+                yield encode_event(TokenEvent(text=text))
+            return
+        if not voice_is_ready(storage_dir, voice):
+            yield encode_event(NoticeEvent(code="speech_voice_missing", params={}))
+            async for text in token_texts:
+                if await is_disconnected():
+                    return
+                yield encode_event(TokenEvent(text=text))
+            return
+
     buffer = ""
     sequence = 0
     speaking_started = False

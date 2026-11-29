@@ -14,6 +14,7 @@ export const LanguageSwitcher: FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const [ensuring, setEnsuring] = useState(false);
+  const [ensureFailed, setEnsureFailed] = useState(false);
 
   const active = isLocale(i18n.language) ? i18n.language : DEFAULT_LOCALE;
 
@@ -26,15 +27,20 @@ export const LanguageSwitcher: FC = () => {
     // URL is the live locale; preference restores it on the next visit / launch.
     router.replace(withLocale(pathname, next));
     setEnsuring(true);
+    setEnsureFailed(false);
     void (async () => {
       try {
-        await fetch('/api/engine/speech/ensure-voice', {
+        const response = await fetch('/api/engine/speech/ensure-voice', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ locale: next }),
         });
+        if (!response.ok) {
+          setEnsureFailed(true);
+          return;
+        }
       } catch {
-        // Speak may notice if the voice is still missing.
+        setEnsureFailed(true);
       } finally {
         setEnsuring(false);
       }
@@ -62,6 +68,11 @@ export const LanguageSwitcher: FC = () => {
             {t('language.ensuringVoice')}
           </Text>
         </Group>
+      )}
+      {ensureFailed && !ensuring && (
+        <Text size="xs" c="red" role="alert">
+          {t('language.ensureVoiceFailed')}
+        </Text>
       )}
     </Stack>
   );
