@@ -1143,6 +1143,20 @@ function installMicPermissionHandler(): void {
   });
 }
 
+function focusMainWindow(): void {
+  if (mainWindow === null) {
+    return;
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.show();
+  mainWindow.focus();
+  if (process.platform === 'darwin') {
+    app.focus({ steal: true });
+  }
+}
+
 function shutdown(): void {
   stopSplashHealthPoll();
   stopManaged(nextProcess);
@@ -1156,158 +1170,157 @@ function shutdown(): void {
   ollamaServeOwned = false;
 }
 
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) {
-  // Quiet exit — `app.quit()` before ready can surface “BGA quit unexpectedly”.
-  app.exit(0);
-} else {
-  app.on('second-instance', (_event, argv) => {
-    if (argvHasUninstallFlag(argv)) {
-      if (mainWindow) {
-        if (mainWindow.isMinimized()) {
-          mainWindow.restore();
-        }
-        mainWindow.focus();
-        if (backendsReady) {
-          void mainWindow.loadURL(`http://127.0.0.1:${webPort}/${uiLocale}/uninstall`);
-        }
-      }
-      return;
+// Single-instance lock is acquired in bootstrap.ts before this module loads.
+app.on('second-instance', (_event, argv) => {
+  if (argvHasUninstallFlag(argv)) {
+    focusMainWindow();
+    if (mainWindow !== null && backendsReady) {
+      void mainWindow.loadURL(`http://127.0.0.1:${webPort}/${uiLocale}/uninstall`);
     }
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) {
-        mainWindow.restore();
-      }
-      mainWindow.focus();
-    }
-  });
+    return;
+  }
+  focusMainWindow();
+});
 
-  app.whenReady().then(async () => {
-    registerIpc();
-    installMicPermissionHandler();
-    // Before splash: match vibrancy + first loader to the saved in-app theme.
-    const colorPreference = readPreferredColorScheme(app.getPath('userData'));
-    nativeTheme.themeSource = nativeThemeSourceForPreference(colorPreference);
-    await refreshUiLocale();
-    splashFirstRun = !setupCompleteFlagExists();
-    const splashShown = createWindow();
-
-    try {
-      if (uninstallMode) {
-        await startUninstallUi();
-        await splashShown;
-        await loadAppPage();
-      } else if (isDev && process.env.BGA_WEB_URL) {
-        dataDir = join(app.getPath('userData'), 'storage');
-        mkdirSync(dataDir, { recursive: true });
-        machine = await readMachineSnapshot(dataDir);
-        recommendation = recommendProfile(machine);
-        await resolveTools();
-        const url = new URL(process.env.BGA_WEB_URL);
-        webPort = Number(url.port || 3000);
-        enginePort = Number(process.env.BGA_ENGINE_PORT ?? 8000);
-        // Cold `pnpm dev:desktop`: Next/engine may still be starting — wait.
-        await waitForHttp(`http://127.0.0.1:${webPort}/${uiLocale}/check-rule`, {
-          timeoutMs: 120_000,
-        });
-        await waitForHttp(`http://127.0.0.1:${enginePort}/health`, { timeoutMs: 120_000 });
-        startSplashHealthPoll();
-        backendsReady = true;
-        await splashShown;
-        if (setupCompleteFlagExists()) {
-          const ready = await waitForShellReady(10 * 60_000);
-          if (!ready) {
-            dialog.showErrorBox(
-              'BGA failed to start',
-              'The assistant did not finish getting ready. Close the app and open it again.',
-            );
-            shutdown();
-            app.quit();
-            return;
-          }
-        }
-        await loadAppPage();
-      } else {
-        // First consent is the Install button. After that (flag set, or Ollama
-        // already on the machine from a prior install) start runtime alone and
-        // open the assistant — never make the player re-tap Install.
-        await resolveTools();
-        const returningPlayer = setupCompleteFlagExists() || ollamaPath !== null;
-        splashFirstRun = !returningPlayer;
-        writeSplashActivity(pendingSplashActivity, pendingSplashPercent);
-        for (const action of desktopLaunchActions({ returningPlayer })) {
-          switch (action.type) {
-            case 'startBackend':
-              await startBackend({ skipRetrievalWarm: action.skipRetrievalWarm });
-              break;
-            case 'loadAppPage':
-              await splashShown;
-              // Finished Install: stay on splash until Ask-ready and catch-up end.
-              if (setupCompleteFlagExists()) {
-                const ready = await waitForShellReady(10 * 60_000);
-                if (!ready) {
-                  dialog.showErrorBox(
-                    'BGA failed to start',
-                    'The assistant did not finish getting ready. Close the app and open it again.',
-                  );
-                  shutdown();
-                  app.quit();
-                  return;
-                }
-              }
-              await loadAppPage();
-              break;
-            case 'ensureRuntime':
-              try {
-                await runEnsureRuntime();
-              } catch {
-                await resolveTools();
-                if (ollamaPath === null) {
-                  clearSetupCompleteFlag();
-                }
-              }
-              break;
-          }
-        }
-        backendsReady = true;
-      }
-      if (!uninstallMode) {
-        ensureMacUninstallHelperInstalled();
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      dialog.showErrorBox('BGA failed to start', message);
-      shutdown();
-      app.quit();
+app.whenReady().then(async () => {
+  registerIpc();
+  installMicPermissionHandler();
+  // Packaged .app uses packaging/icon.icns via electron-builder. Unpackaged
+  // Electron keeps the default Dock glyph unless we set it from the PNG.
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    const dockIcon = join(__dirname, '../../packaging/icon.png');
+    if (existsSync(dockIcon)) {
+      app.dock?.setIcon(dockIcon);
     }
-  });
+  }
+  // Before splash: match vibrancy + first loader to the saved in-app theme.
+  const colorPreference = readPreferredColorScheme(app.getPath('userData'));
+  nativeTheme.themeSource = nativeThemeSourceForPreference(colorPreference);
+  await refreshUiLocale();
+  splashFirstRun = !setupCompleteFlagExists();
+  const splashShown = createWindow();
 
-  app.on('before-quit', () => {
-    shutdown();
-    // Apps & features → Uninstall: closing the UI without confirming must Abort NSIS.
-    if ((uninstallMode || uninstallViaNsis) && !uninstallFlowFinished) {
-      app.exit(1);
-    }
-  });
-
-  app.on('window-all-closed', () => {
-    if ((uninstallMode || uninstallViaNsis) && !uninstallFlowFinished) {
-      app.exit(1);
-      return;
-    }
-    if (process.platform !== 'darwin') {
-      app.quit();
-    }
-  });
-
-  app.on('activate', () => {
-    if (mainWindow === null && app.isReady()) {
-      void createWindow().then(() => {
-        if (backendsReady) {
-          return loadAppPage();
-        }
-        return undefined;
+  try {
+    if (uninstallMode) {
+      await startUninstallUi();
+      await splashShown;
+      await loadAppPage();
+    } else if (isDev && process.env.BGA_WEB_URL) {
+      dataDir = join(app.getPath('userData'), 'storage');
+      mkdirSync(dataDir, { recursive: true });
+      machine = await readMachineSnapshot(dataDir);
+      recommendation = recommendProfile(machine);
+      await resolveTools();
+      const url = new URL(process.env.BGA_WEB_URL);
+      webPort = Number(url.port || 3000);
+      enginePort = Number(process.env.BGA_ENGINE_PORT ?? 8000);
+      // Cold `pnpm dev:desktop`: Next/engine may still be starting — wait.
+      await waitForHttp(`http://127.0.0.1:${webPort}/${uiLocale}/check-rule`, {
+        timeoutMs: 120_000,
       });
+      await waitForHttp(`http://127.0.0.1:${enginePort}/health`, { timeoutMs: 120_000 });
+      startSplashHealthPoll();
+      backendsReady = true;
+      await splashShown;
+      if (setupCompleteFlagExists()) {
+        const ready = await waitForShellReady(10 * 60_000);
+        if (!ready) {
+          dialog.showErrorBox(
+            'BGA failed to start',
+            'The assistant did not finish getting ready. Close the app and open it again.',
+          );
+          shutdown();
+          app.quit();
+          return;
+        }
+      }
+      await loadAppPage();
+    } else {
+      // First consent is the Install button. After that (flag set, or Ollama
+      // already on the machine from a prior install) start runtime alone and
+      // open the assistant — never make the player re-tap Install.
+      await resolveTools();
+      const returningPlayer = setupCompleteFlagExists() || ollamaPath !== null;
+      splashFirstRun = !returningPlayer;
+      writeSplashActivity(pendingSplashActivity, pendingSplashPercent);
+      for (const action of desktopLaunchActions({ returningPlayer })) {
+        switch (action.type) {
+          case 'startBackend':
+            await startBackend({ skipRetrievalWarm: action.skipRetrievalWarm });
+            break;
+          case 'loadAppPage':
+            await splashShown;
+            // Finished Install: stay on splash until Ask-ready and catch-up end.
+            if (setupCompleteFlagExists()) {
+              const ready = await waitForShellReady(10 * 60_000);
+              if (!ready) {
+                dialog.showErrorBox(
+                  'BGA failed to start',
+                  'The assistant did not finish getting ready. Close the app and open it again.',
+                );
+                shutdown();
+                app.quit();
+                return;
+              }
+            }
+            await loadAppPage();
+            break;
+          case 'ensureRuntime':
+            try {
+              await runEnsureRuntime();
+            } catch {
+              await resolveTools();
+              if (ollamaPath === null) {
+                clearSetupCompleteFlag();
+              }
+            }
+            break;
+        }
+      }
+      backendsReady = true;
     }
+    if (!uninstallMode) {
+      ensureMacUninstallHelperInstalled();
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    dialog.showErrorBox('BGA failed to start', message);
+    shutdown();
+    app.quit();
+  }
+});
+
+app.on('before-quit', () => {
+  shutdown();
+  // Apps & features → Uninstall: closing the UI without confirming must Abort NSIS.
+  if ((uninstallMode || uninstallViaNsis) && !uninstallFlowFinished) {
+    app.exit(1);
+  }
+});
+
+app.on('window-all-closed', () => {
+  if ((uninstallMode || uninstallViaNsis) && !uninstallFlowFinished) {
+    app.exit(1);
+    return;
+  }
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('activate', () => {
+  if (!app.isReady()) {
+    return;
+  }
+  // Dock click while running: bring the existing window forward.
+  if (mainWindow !== null) {
+    focusMainWindow();
+    return;
+  }
+  void createWindow().then(() => {
+    if (backendsReady) {
+      return loadAppPage();
+    }
+    return undefined;
   });
-}
+});
