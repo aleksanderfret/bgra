@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -80,6 +81,8 @@ import {
   splashUsesDarkColors,
   writePreferredColorScheme,
 } from './color-scheme-preference';
+import { macOllamaShutdownCommands, macOllamaStartupCommand } from './mac-ollama-lifecycle';
+import { shouldRecoverRuntimeOnActivate } from './runtime-recovery';
 import {
   browserWindowAdditionalArguments,
   frostedWindowOptions,
@@ -460,10 +463,14 @@ async function ensureOllamaServeIfNeeded(): Promise<void> {
     // blinking black "exec" icon in the Dock for as long as serve runs.
     const ollamaApp = join('/Applications', 'Ollama.app');
     if (process.platform === 'darwin' && existsSync(ollamaApp)) {
+      const startup = macOllamaStartupCommand(process.platform);
+      if (startup === null) {
+        return;
+      }
       spawnLogged({
         label: 'ollama-open',
-        command: 'open',
-        args: ['-a', 'Ollama'],
+        command: startup.command,
+        args: startup.args,
         cwd: app.getPath('userData'),
         env: { ...process.env },
         logPath: join(app.getPath('userData'), 'logs', 'ollama-serve.log'),
@@ -1157,10 +1164,42 @@ function focusMainWindow(): void {
   }
 }
 
+async function recoverRuntimeAfterActivation(): Promise<void> {
+  const probe = await refreshProbe();
+  if (
+    !shouldRecoverRuntimeOnActivate({
+      uninstallMode,
+      backendsReady,
+      ensureRuntimeBusy,
+      ollamaReady: probe?.ollama ?? false,
+    })
+  ) {
+    return;
+  }
+
+  try {
+    await waitForOllamaApi(2 * 60_000);
+    await refreshProbe();
+  } catch {
+    // A running session should stay open even if a background Ollama restart fails.
+  }
+}
+
+function stopMacOllamaApp(): void {
+  for (const invocation of macOllamaShutdownCommands(process.platform)) {
+    try {
+      execFileSync(invocation.command, invocation.args, { stdio: 'ignore' });
+    } catch {
+      // Best-effort shutdown: if Ollama is already gone, closing BGA should continue.
+    }
+  }
+}
+
 function shutdown(): void {
   stopSplashHealthPoll();
   stopManaged(nextProcess);
   stopManaged(engineProcess);
+  stopMacOllamaApp();
   if (ollamaServeOwned) {
     stopManaged(ollamaServeProcess);
   }
@@ -1180,6 +1219,7 @@ app.on('second-instance', (_event, argv) => {
     return;
   }
   focusMainWindow();
+  void recoverRuntimeAfterActivation();
 });
 
 app.whenReady().then(async () => {
@@ -1268,11 +1308,12 @@ app.whenReady().then(async () => {
           case 'ensureRuntime':
             try {
               await runEnsureRuntime();
-            } catch {
+            } catch (error) {
               await resolveTools();
               if (ollamaPath === null) {
                 clearSetupCompleteFlag();
               }
+              throw error;
             }
             break;
         }
@@ -1315,6 +1356,7 @@ app.on('activate', () => {
   // Dock click while running: bring the existing window forward.
   if (mainWindow !== null) {
     focusMainWindow();
+    void recoverRuntimeAfterActivation();
     return;
   }
   void createWindow().then(() => {
