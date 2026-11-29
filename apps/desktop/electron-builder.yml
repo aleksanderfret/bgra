@@ -60,6 +60,8 @@ extraResources:
     filter:
       - "**/*"
 mac:
+  # packaging/icon.icns → Applications folder + Dock for the packaged .app
+  icon: icon.icns
   category: public.app-category.utilities
   target:
     - dmg

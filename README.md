@@ -184,24 +184,32 @@ The browser communicates with the Python search engine securely through the loca
 
 ### Running the desktop app locally
 
-To run the desktop Electron shell against your local code:
+For day-to-day UI work (hot reload, no installer):
 
 ```bash
-pnpm --filter web build          # Builds production web assets
-pnpm --filter desktop build      # Compiles desktop shell
-pnpm --filter desktop dev        # Launches the app window
+pnpm dev:desktop
+```
+
+That starts the web UI, the rules engine, and an Electron window pointed at
+them. Change React/CSS and the window updates like the browser; restart the
+window only when you change Electron main/preload code.
+
+If `pnpm dev` is already running, you can open just the window:
+
+```bash
+pnpm --filter desktop dev
+```
+
+To let Electron start its own web + engine processes (closer to a packaged
+app, slower feedback):
+
+```bash
+pnpm --filter desktop dev:standalone
 ```
 
 The packaged desktop engine installs **ingest + retrieval + speech** into its
 own Python environment (microphone and spoken answers included). First launch
 sync can take longer because of those tools.
-
-To attach Electron to a running `pnpm dev` stack instead:
-
-```bash
-pnpm --filter desktop build
-pnpm --filter desktop dev:attach
-```
 
 To build an unsigned `.dmg` / `.zip` on your machine:
 

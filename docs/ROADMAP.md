@@ -588,12 +588,25 @@ chrome; `pnpm verify` passes.
 
 ---
 
-## Stage 5 — Voice (local)
+## Stage 5 — Voice (local) 🚧 **partially complete**
 
 **Goal:** a conversation without a keyboard on this computer. Speech is an extra pair
 of ears and a mouth on the **same written thread** from Stage 3D — never a voice-only
 mode. This slice is **localhost / Electron only** (`127.0.0.1`). Tablet, LAN bind,
 mkcert HTTPS, and enforcing CSP wait until the end of the roadmap (**Stage 5B**).
+
+Already in the codebase (not a roadmap wish anymore):
+
+- `speech` optional dependency group in `services/rag-engine/pyproject.toml`
+- backend voice asset endpoint: `POST /speech/ensure-voice`
+- lesson audio upload path (`multipart/form-data` WAV) with STT transcription,
+  transcript frames, and streamed audio frames in `routers/lesson.py`
+- browser/Electron hold-to-talk hook (`useHoldToTalk`) and local audio queue
+  (`useAudioQueue`)
+- read-aloud preference storage (`voice-prefs`) and Learn UI wiring in
+  `LessonPanel`
+
+Still required to close the stage:
 
 - `uv sync --extra speech` (desktop product sync includes this extra automatically)
 - Speech-to-text behind one interface (`rag_engine.speech.SpeechToText`):
@@ -615,6 +628,16 @@ mkcert HTTPS, and enforcing CSP wait until the end of the roadmap (**Stage 5B**)
   already limits the microphone to this origin. Electron still needs the permission
   handler and `NSMicrophoneUsageDescription`.
 
+Outstanding closure work:
+
+- extend the same voice UX from Learn to the main rules-question flow, not only the
+  lesson flow
+- smoke-test the full path on both macOS and Windows from UI hold-to-talk through STT,
+  answer generation, and TTS playback
+- confirm packaged desktop setup pulls / prepares the speech extras and voices
+- mark the stage complete only when the acceptance criteria below are true end-to-end,
+  not just as hooks and endpoints in the repo
+
 > **Footnote:** if interrupting mid-answer proves unreliable over SSE, a later
 > WebSocket audio channel may replace the `audio` frames — not required for Stage 5
 > acceptance.
@@ -626,13 +649,24 @@ switching language prepares the matching Piper voice in the app.
 
 ---
 
-## Stage 6 — Evaluation
+## Stage 6 — Evaluation 🚧 **partially complete**
 
 **Goal:** being able to tell whether a change improved quality. The most important stage
 for the credibility of the whole thing.
 
 Plan: [`docs/superpowers/plans/2026-09-14-stage-6-evaluation.md`](superpowers/plans/2026-09-14-stage-6-evaluation.md).
 Spec: [`docs/superpowers/specs/2026-09-14-stage-6-evaluation-design.md`](superpowers/specs/2026-09-14-stage-6-evaluation-design.md).
+
+Already in the codebase:
+
+- backend eval API (`routers/eval.py`)
+- dev-only Evaluation screen (`/[locale]/eval`) plus gate
+- evaluation editor / run / history UI components
+- `useEvalRun` hook and event-stream contract support
+- eval test coverage (`test_eval_api.py`, `test_eval_results.py`,
+  `test_eval_score.py`, `test_eval_schema.py`)
+
+Still required to close the stage:
 
 - `eval/<gameId>.yaml`: 30–50 questions with the correct answer and page number
 - A separate group of questions **outside** the rulebook, where the correct answer is a
@@ -648,6 +682,15 @@ Spec: [`docs/superpowers/specs/2026-09-14-stage-6-evaluation-design.md`](superpo
 - The result is recorded historically, so a regression is visible
 - Dev-only Evaluation screen (Settings link): edit questions, run, compare history.
   Production web and packaged desktop never expose it.
+
+Outstanding closure work:
+
+- fill the eval sets with enough real questions per game to make regressions meaningful
+- make sure the refusal / poisoned-chunk / cross-game ambiguity slices are present in
+  actual data, not only in the design
+- run the evaluation routinely after prompt / retrieval changes and use it as the real
+  quality gate before calling the stage complete
+- document a baseline result so later changes can be compared against a known number
 
 **Acceptance:** changing a prompt or a chunk size produces a number by which quality rose
 or fell.

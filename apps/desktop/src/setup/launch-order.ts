@@ -10,12 +10,13 @@ export interface DesktopLaunchOptions {
 export const desktopLaunchActions = (
   options: DesktopLaunchOptions,
 ): readonly DesktopLaunchAction[] => {
-  const actions: DesktopLaunchAction[] = [
-    { type: 'startBackend', skipRetrievalWarm: !options.returningPlayer },
-    { type: 'loadAppPage' },
-  ];
   if (options.returningPlayer) {
-    actions.push({ type: 'ensureRuntime' });
+    return [
+      { type: 'startBackend', skipRetrievalWarm: false },
+      { type: 'ensureRuntime' },
+      { type: 'loadAppPage' },
+    ];
   }
-  return actions;
+
+  return [{ type: 'startBackend', skipRetrievalWarm: true }, { type: 'loadAppPage' }];
 };

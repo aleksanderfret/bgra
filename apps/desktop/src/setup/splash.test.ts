@@ -15,21 +15,22 @@ import {
 const localesDir = join(dirname(fileURLToPath(import.meta.url)), '../../../web/src/i18n/locales');
 
 describe('startupCopyFromCatalogue', () => {
-  it('reads first-run and returning bodies from the catalogue', () => {
+  it('reads first-run and returning titles and bodies from the catalogue', () => {
     const catalogue = {
       startup: {
-        loadingTitle: 'Getting ready…',
+        initializingTitle: 'Initializing the app…',
+        bootingTitle: 'Starting the app…',
         loadingBodyFirstRun: 'First open.',
-        loadingBodyReturning: 'Starting the app…',
+        loadingBodyReturning: 'Checking that everything is in place.',
       },
     };
     expect(startupCopyFromCatalogue(catalogue, 'firstRun')).toEqual({
-      title: 'Getting ready…',
+      title: 'Initializing the app…',
       body: 'First open.',
     });
     expect(startupCopyFromCatalogue(catalogue, 'returning')).toEqual({
-      title: 'Getting ready…',
-      body: 'Starting the app…',
+      title: 'Starting the app…',
+      body: 'Checking that everything is in place.',
     });
   });
 
@@ -38,7 +39,8 @@ describe('startupCopyFromCatalogue', () => {
       startupCopyFromCatalogue(
         {
           startup: {
-            loadingTitle: '',
+            initializingTitle: '',
+            bootingTitle: 'Starting the app…',
             loadingBodyFirstRun: 'Please wait.',
             loadingBodyReturning: 'Starting…',
           },
@@ -53,24 +55,26 @@ describe('readStartupCopy', () => {
   it('matches the web English and Polish catalogues', () => {
     const enWeb = JSON.parse(readFileSync(join(localesDir, 'en', 'common.json'), 'utf8')) as {
       startup: {
-        loadingTitle: string;
+        initializingTitle: string;
+        bootingTitle: string;
         loadingBodyFirstRun: string;
         loadingBodyReturning: string;
       };
     };
     const plWeb = JSON.parse(readFileSync(join(localesDir, 'pl', 'common.json'), 'utf8')) as {
       startup: {
-        loadingTitle: string;
+        initializingTitle: string;
+        bootingTitle: string;
         loadingBodyFirstRun: string;
         loadingBodyReturning: string;
       };
     };
     expect(readStartupCopy(localesDir, 'en', 'firstRun')).toEqual({
-      title: enWeb.startup.loadingTitle,
+      title: enWeb.startup.initializingTitle,
       body: enWeb.startup.loadingBodyFirstRun,
     });
     expect(readStartupCopy(localesDir, 'en', 'returning')).toEqual({
-      title: enWeb.startup.loadingTitle,
+      title: enWeb.startup.bootingTitle,
       body: enWeb.startup.loadingBodyReturning,
     });
     expect(readStartupCopy(localesDir, 'pl', 'returning').body).toBe(
@@ -122,6 +126,7 @@ describe('buildSplashHtml', () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('id="activity-title"');
     expect(html).toContain('id="activity-body"');
+    expect(html).toContain('id="mark-percent"');
     expect(html).toContain('class="dark"');
     expect(html).toContain('lang="en"');
     expect(html).toContain('@keyframes orbit');
@@ -134,7 +139,7 @@ describe('buildSplashHtml', () => {
       locale: 'pl',
       insetTitleBar: true,
     });
-    expect(html).toContain('padding-top: 2.25rem');
+    expect(html).toContain('padding-top: 2.75rem');
     expect(html).toContain('-webkit-app-region: drag');
     expect(html).toContain('class="title-drag"');
   });
@@ -146,7 +151,7 @@ describe('buildSplashHtml', () => {
       locale: 'en',
       frosted: true,
     });
-    expect(html).toContain('color-mix(in srgb, #1c1c20 38%, transparent)');
+    expect(html).toContain('color-mix(in srgb, #000000 50%, transparent)');
     expect(html).toContain('overflow: hidden');
     expect(html).toContain('stroke: #2f6fff');
   });
@@ -197,9 +202,70 @@ describe('applySplashActivity', () => {
     });
     await Promise.resolve();
     const title = readActivityLine(localesDir, 'en', 'starting_assistant');
-    const body = readStartupCopy(localesDir, 'en', 'returning').body;
+    const body = readActivityLine(localesDir, 'en', 'starting_assistantDetail');
     expect(scripts[0]).toContain(JSON.stringify(title));
     expect(scripts[0]).toContain(JSON.stringify(body));
+  });
+
+  it('keeps the fixed shell title and rotates finding-rules helper tips', async () => {
+    const scripts: string[] = [];
+    const target = {
+      isDestroyed: () => false,
+      executeJavaScript: async (script: string) => {
+        scripts.push(script);
+      },
+    };
+    applySplashActivity({
+      target,
+      localesDir,
+      locale: 'en',
+      code: 'finding_rules',
+      firstRun: false,
+      findingRulesTipIndex: 0,
+    });
+    applySplashActivity({
+      target,
+      localesDir,
+      locale: 'en',
+      code: 'finding_rules',
+      firstRun: false,
+      findingRulesTipIndex: 2,
+    });
+    await Promise.resolve();
+    expect(scripts[0]).toContain(
+      JSON.stringify(readActivityLine(localesDir, 'en', 'starting_assistant')),
+    );
+    const enWeb = JSON.parse(readFileSync(join(localesDir, 'en', 'common.json'), 'utf8')) as {
+      activity: { findingRulesTips: { tip1: string; tip3: string } };
+    };
+    expect(scripts[0]).toContain(JSON.stringify(enWeb.activity.findingRulesTips.tip1));
+    expect(scripts[1]).toContain(JSON.stringify(enWeb.activity.findingRulesTips.tip3));
+  });
+
+  it('puts a real percent into the ring centre script', async () => {
+    const scripts: string[] = [];
+    applySplashActivity({
+      target: {
+        isDestroyed: () => false,
+        executeJavaScript: async (script) => {
+          scripts.push(script);
+        },
+      },
+      localesDir,
+      locale: 'en',
+      code: 'preparing_library',
+      firstRun: false,
+      percent: 50,
+    });
+    await Promise.resolve();
+    expect(scripts[0]).toContain('50');
+    expect(scripts[0]).toContain('mark-percent');
+    expect(scripts[0]).toContain(
+      JSON.stringify(readActivityLine(localesDir, 'en', 'starting_assistant')),
+    );
+    expect(scripts[0]).toContain(
+      JSON.stringify(readActivityLine(localesDir, 'en', 'preparing_library')),
+    );
   });
 
   it('does nothing when the page is gone', () => {

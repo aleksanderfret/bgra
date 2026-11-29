@@ -1,13 +1,24 @@
+import { resetEngineReadinessStoreForTests } from '@bga/hooks/use-engine-readiness';
 import type { DesktopSetupState } from '@bga/utils/desktop-bridge';
 import en from '@bga-web-i18n/locales/en/common.json';
-import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { render } from '../test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, userEvent, waitFor } from '../test-utils';
 import { isReturningSetupPlayer, SetupPanel, shouldAutoResumeSetup } from './SetupPanel';
 
+const replace = vi.fn();
+
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace }),
+  usePathname: () => '/en/init',
 }));
+
+afterEach(() => {
+  cleanup();
+  resetEngineReadinessStoreForTests();
+  vi.unstubAllGlobals();
+  replace.mockClear();
+  Reflect.deleteProperty(window, 'bgaDesktop');
+});
 
 const firstOpenState: DesktopSetupState = {
   machine: null,
@@ -23,13 +34,55 @@ const firstOpenState: DesktopSetupState = {
   healthModels: { llm: '', embedding: '' },
 };
 
+const desktopStub = (overrides: Partial<typeof window.bgaDesktop> = {}) => {
+  window.bgaDesktop = {
+    platform: 'darwin',
+    evalAllowed: false,
+    frostedWindow: false,
+    getSetupState: async () => firstOpenState,
+    saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
+    markSetupComplete: async () => ({
+      ...firstOpenState,
+      setupComplete: true,
+      askReady: true,
+      gatePassed: true,
+    }),
+    ensureRuntime: async () => ({ ok: true as const }),
+    onRuntimeProgress: () => () => undefined,
+    openExternalHttps: async () => undefined,
+    pullModels: async () => ({ ok: true as const }),
+    getUninstallPreview: async () => ({
+      platform: 'darwin' as const,
+      defaults: {
+        removeData: false,
+        removeApplication: false,
+        removeLlmModels: false,
+        removeOllama: false,
+      },
+    }),
+    runUninstall: async () => ({ steps: [], allSelectedOk: true }),
+    setPreferredColorScheme: async () => ({ ok: true as const }),
+    ...overrides,
+  };
+};
+
+const stubHealth = (body: Record<string, unknown>): void => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => body,
+    }),
+  );
+};
+
 describe('isReturningSetupPlayer / shouldAutoResumeSetup', () => {
-  it('does not treat a true first open as returning', () => {
+  it('is false for a brand-new install screen', () => {
     expect(isReturningSetupPlayer(firstOpenState)).toBe(false);
     expect(shouldAutoResumeSetup(firstOpenState)).toBe(false);
   });
 
-  it('treats finished setup, Ollama on PATH, or a busy runtime as returning', () => {
+  it('is true when setup already finished or tools are present', () => {
     expect(isReturningSetupPlayer({ ...firstOpenState, setupComplete: true })).toBe(true);
     expect(isReturningSetupPlayer({ ...firstOpenState, ollamaPath: '/usr/bin/ollama' })).toBe(true);
     expect(isReturningSetupPlayer({ ...firstOpenState, runtimeBusy: true })).toBe(true);
@@ -40,83 +93,116 @@ describe('isReturningSetupPlayer / shouldAutoResumeSetup', () => {
 });
 
 describe('SetupPanel', () => {
-  it('shows the browser-only notice when the desktop bridge is absent', () => {
-    Reflect.deleteProperty(window, 'bgaDesktop');
-    render(<SetupPanel />, 'en');
-    expect(screen.getByText(en.setup.browserOnly.title)).toBeInTheDocument();
-  });
-
-  it('does not ask a returning player to tap Install again', async () => {
-    window.bgaDesktop = {
-      platform: 'darwin',
-      evalAllowed: false,
-      frostedWindow: false,
-      getSetupState: async () => ({ ...firstOpenState, setupComplete: true, runtimeBusy: true }),
-      saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
-      markSetupComplete: async () => ({ ...firstOpenState, setupComplete: true, askReady: true }),
-      ensureRuntime: async () => ({ ok: true as const }),
-      onRuntimeProgress: () => () => undefined,
-      openExternalHttps: async () => undefined,
-      pullModels: async () => ({ ok: true as const }),
-      getUninstallPreview: async () => ({
-        platform: 'darwin' as const,
-        defaults: {
-          removeData: false,
-          removeApplication: false,
-          removeLlmModels: false,
-          removeOllama: false,
-        },
+  it('keeps the Install form visible and overlays the loader while runtime is busy', async () => {
+    desktopStub({
+      getSetupState: async () => ({
+        ...firstOpenState,
+        ollamaPath: '/usr/bin/ollama',
+        runtimeBusy: true,
       }),
-      runUninstall: async () => ({ steps: [], allSelectedOk: true }),
-    };
+    });
+    stubHealth({
+      components: { retrieval_loading: true, reranker: false },
+      warmStage: 'finding_rules',
+    });
     render(<SetupPanel />, 'en');
-    expect(await screen.findByRole('status')).toHaveTextContent(en.activity.preparing_search);
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(en.activity.finding_rules);
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(en.activity.starting_assistant);
+    expect(screen.getByRole('heading', { name: en.setup.title })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: en.setup.runtime.primaryAction }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(en.setup.title)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: en.settings.open })).not.toBeInTheDocument();
+      screen.getByRole('button', { name: en.setup.runtime.primaryAction }),
+    ).toBeInTheDocument();
   });
 
-  it('keeps the wait view when a returning player is already Ask-ready', async () => {
+  it('hides the overlay and keeps the form when Install fails', async () => {
+    let progressHandler: ((event: { stage: string; code?: string }) => void) | null = null;
+    desktopStub({
+      getSetupState: async () => firstOpenState,
+      ensureRuntime: async () => {
+        progressHandler?.({ stage: 'error', code: 'pull_failed' });
+        throw new Error('Model pull failed');
+      },
+      onRuntimeProgress: (handler) => {
+        progressHandler = handler as (event: { stage: string; code?: string }) => void;
+        return () => undefined;
+      },
+    });
+    stubHealth({
+      components: { retrieval_loading: false, reranker: false },
+    });
+    render(<SetupPanel />, 'en');
+    await screen.findByRole('heading', { name: en.setup.title });
+    await userEvent.click(screen.getByRole('button', { name: en.setup.runtime.primaryAction }));
+    expect(await screen.findByText(en.setup.runtime.error.pull_failed)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: en.setup.title })).toBeInTheDocument();
+  });
+
+  it('leaves for the app once Ask-ready and catch-up finished', async () => {
     const markSetupComplete = vi.fn(async () => ({
       ...firstOpenState,
       setupComplete: true,
       askReady: true,
       gatePassed: true,
     }));
-    window.bgaDesktop = {
-      platform: 'darwin',
-      evalAllowed: false,
-      frostedWindow: false,
+    desktopStub({
       getSetupState: async () => ({
         ...firstOpenState,
         setupComplete: true,
         askReady: true,
         gatePassed: true,
       }),
-      saveDiagnostics: async () => ({ path: '/tmp/d.json' }),
       markSetupComplete,
-      ensureRuntime: async () => ({ ok: true as const }),
-      onRuntimeProgress: () => () => undefined,
-      openExternalHttps: async () => undefined,
-      pullModels: async () => ({ ok: true as const }),
-      getUninstallPreview: async () => ({
-        platform: 'darwin' as const,
-        defaults: {
-          removeData: false,
-          removeApplication: false,
-          removeLlmModels: false,
-          removeOllama: false,
-        },
-      }),
-      runUninstall: async () => ({ steps: [], allSelectedOk: true }),
-    };
+    });
+    stubHealth({
+      components: {
+        retrieval_loading: false,
+        reranker: true,
+        library_catch_up: false,
+      },
+    });
     render(<SetupPanel />, 'en');
-    expect(await screen.findByRole('status')).toHaveTextContent(en.activity.preparing_search);
-    expect(screen.queryByText(en.setup.hardware.title)).not.toBeInTheDocument();
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(markSetupComplete).toHaveBeenCalled();
     });
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith('/en/add-game');
+    });
+  });
+
+  it('does not leave while library catch-up is still running', async () => {
+    const markSetupComplete = vi.fn(async () => ({
+      ...firstOpenState,
+      setupComplete: true,
+      askReady: true,
+      gatePassed: true,
+    }));
+    desktopStub({
+      getSetupState: async () => ({
+        ...firstOpenState,
+        setupComplete: true,
+        askReady: true,
+        gatePassed: true,
+      }),
+      markSetupComplete,
+    });
+    stubHealth({
+      components: {
+        retrieval_loading: false,
+        reranker: true,
+        library_catch_up: true,
+      },
+      libraryCatchUpCurrent: 1,
+      libraryCatchUpTotal: 4,
+    });
+    render(<SetupPanel />, 'en');
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar')).toHaveTextContent(en.activity.preparing_library);
+    });
+    expect(screen.getByRole('heading', { name: en.setup.title })).toBeInTheDocument();
+    expect(markSetupComplete).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

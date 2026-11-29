@@ -67,6 +67,8 @@ export interface DesktopApi {
   pullModels: () => Promise<{ ok: true }>;
   getUninstallPreview: () => Promise<UninstallPreview>;
   runUninstall: (selection: UninstallSelection) => Promise<UninstallReport>;
+  /** Align macOS vibrancy / Windows chrome with the in-app colour scheme. */
+  setPreferredColorScheme: (scheme: 'light' | 'dark' | 'auto') => Promise<OkResult>;
 }
 
 declare global {

@@ -78,7 +78,31 @@ declare module '@mantine/core' {
     stageBg: ThemeSurfaceColors['stageBg'];
     inputBg: ThemeSurfaceColors['inputBg'];
   }
+
+  /** Keep in sync with `createTheme({ breakpoints })` and `postcss.config.cjs`. */
+  export interface MantineThemeSizesOverride {
+    breakpoints: {
+      xxs: string;
+      xs: string;
+      sm: string;
+      md: string;
+      lg: string;
+      xl: string;
+      xxl: string;
+    };
+  }
 }
+
+/** Mantine media queries use `em`; keep PostCSS `$mantine-breakpoint-*` identical. */
+export const themeBreakpoints = {
+  xxs: '23em',
+  xs: '36em',
+  sm: '48em',
+  md: '64em',
+  lg: '75em',
+  xl: '88em',
+  xxl: '120em',
+} as const;
 
 const controlDefaults = { size: 'lg' as const, radius: 'lg' as const };
 
@@ -87,6 +111,7 @@ export const theme = createTheme({
   primaryShade: { light: 6, dark: 5 },
   colors: { navy, dark },
   defaultRadius: 'lg',
+  breakpoints: themeBreakpoints,
   fontFamily: 'var(--font-plus-jakarta), sans-serif',
   headings: {
     fontFamily: 'var(--font-plus-jakarta), sans-serif',
@@ -103,11 +128,12 @@ export const theme = createTheme({
   },
   other: {
     // Light: page and stage stay close so the floating card does not “punch out”.
-    pageBg: { light: '#f6f7f9', dark: '#111113' },
-    panelBg: { light: '#ffffff', dark: '#1c1c1f' },
-    chromeBg: { light: '#ffffff', dark: '#161618' },
-    stageBg: { light: '#fbfbfc', dark: '#1c1c1f' },
-    inputBg: { light: '#eef0f3', dark: '#262629' },
+    // Dark: near-black shell — frosted Electron overrides with translucent washes.
+    pageBg: { light: '#f6f7f9', dark: '#0a0a0c' },
+    panelBg: { light: '#ffffff', dark: '#141416' },
+    chromeBg: { light: '#ffffff', dark: '#0c0c0e' },
+    stageBg: { light: '#fbfbfc', dark: '#121214' },
+    inputBg: { light: '#eef0f3', dark: '#1c1c20' },
   },
   components: {
     Button: {
@@ -144,7 +170,19 @@ export const theme = createTheme({
     },
     Checkbox: { defaultProps: { size: 'md', radius: 'md' } },
     Switch: { defaultProps: { size: 'md', radius: 'xl' } },
-    SegmentedControl: { defaultProps: { size: 'md', radius: 'lg' } },
+    SegmentedControl: {
+      defaultProps: { size: 'md', radius: 'lg', withItemsBorders: false },
+      styles: {
+        root: {
+          backgroundColor: 'light-dark(#e9ecef, color-mix(in srgb, #000000 18%, transparent))',
+        },
+        indicator: {
+          /* Darker than the track — black veil, not a light grey chip. */
+          backgroundColor: 'light-dark(#ffffff, color-mix(in srgb, #000000 32%, transparent))',
+          boxShadow: 'light-dark(0 1px 3px rgba(15, 23, 42, 0.08), none)',
+        },
+      },
+    },
     NativeSelect: { defaultProps: controlDefaults },
     ActionIcon: { defaultProps: { size: 'lg', radius: 'lg', color: 'navy' } },
     NavLink: {
@@ -201,7 +239,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (mantineTheme) => ({
     '--bga-stage-bg': mantineTheme.other.stageBg.light,
     '--bga-input-bg': mantineTheme.other.inputBg.light,
     '--bga-overlay-bg': mantineTheme.other.pageBg.light,
-    '--bga-stage-radius': '1.75rem',
+    '--bga-stage-radius': '0.875rem',
     '--bga-stage-shadow': mantineTheme.shadows.md,
   },
   dark: {
@@ -212,7 +250,7 @@ export const cssVariablesResolver: CSSVariablesResolver = (mantineTheme) => ({
     '--bga-stage-bg': mantineTheme.other.stageBg.dark,
     '--bga-input-bg': mantineTheme.other.inputBg.dark,
     '--bga-overlay-bg': mantineTheme.other.pageBg.dark,
-    '--bga-stage-radius': '1.75rem',
+    '--bga-stage-radius': '0.875rem',
     '--bga-stage-shadow': mantineTheme.shadows.md,
   },
 });

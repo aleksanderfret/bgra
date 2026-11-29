@@ -12,6 +12,8 @@ export type WarmStage = 'starting_assistant' | 'teaching_answers' | 'finding_rul
 export interface EngineHealthSnapshot {
   components: Record<string, boolean>;
   warmStage?: WarmStage | null;
+  libraryCatchUpCurrent?: number | null;
+  libraryCatchUpTotal?: number | null;
 }
 
 export interface PhaseFromPollOptions {
@@ -28,6 +30,15 @@ const WARM_STAGES: readonly WarmStage[] = [
 
 export const isWarmStage = (value: unknown): value is WarmStage =>
   typeof value === 'string' && (WARM_STAGES as readonly string[]).includes(value);
+
+const isOptionalCatchUpCount = (value: unknown): boolean => {
+  if (value === null || value === undefined) {
+    return true;
+  }
+  return (
+    typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value >= 0
+  );
+};
 
 export const isEngineHealthSnapshot = (value: unknown): value is EngineHealthSnapshot => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -46,11 +57,34 @@ export const isEngineHealthSnapshot = (value: unknown): value is EngineHealthSna
       return false;
     }
   }
+  if ('libraryCatchUpCurrent' in value && !isOptionalCatchUpCount(value.libraryCatchUpCurrent)) {
+    return false;
+  }
+  if ('libraryCatchUpTotal' in value && !isOptionalCatchUpCount(value.libraryCatchUpTotal)) {
+    return false;
+  }
   return true;
 };
 
 export const libraryCatchUpFromHealth = (health: EngineHealthSnapshot | null): boolean =>
   health?.components.library_catch_up === true;
+
+export const layoutIngestFromHealth = (health: EngineHealthSnapshot | null): boolean =>
+  health?.components.layout_ingest === true;
+
+export const libraryCatchUpCurrentFromHealth = (
+  health: EngineHealthSnapshot | null,
+): number | null => {
+  const value = health?.libraryCatchUpCurrent;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+};
+
+export const libraryCatchUpTotalFromHealth = (
+  health: EngineHealthSnapshot | null,
+): number | null => {
+  const value = health?.libraryCatchUpTotal;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+};
 
 export const warmStageFromHealth = (health: EngineHealthSnapshot | null): WarmStage | null => {
   if (health === null) {
@@ -61,8 +95,9 @@ export const warmStageFromHealth = (health: EngineHealthSnapshot | null): WarmSt
 };
 
 /**
- * Ask-ready wins over background layout / catch-up so the full-page gate does
- * not reopen after unlock.
+ * Ask-ready still unlocks while library catch-up runs in the background.
+ * The shell gate waits on `libraryCatchUp` separately so players never reach
+ * chat mid catch-up; this phase helper must not reopen as `starting`.
  */
 export const phaseFromPoll = (options: PhaseFromPollOptions): EnginePhase => {
   const { health, failedForMs, offlineAfterMs } = options;

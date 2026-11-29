@@ -164,6 +164,8 @@ async def test_warm_unlocks_ask_before_library_catch_up_finishes(
     stack = object()
     catch_up_started = asyncio.Event()
     allow_catch_up_finish = asyncio.Event()
+    resize_started = asyncio.Event()
+    allow_resize = asyncio.Event()
 
     async def slow_layout(_app: FastAPI, _settings: Settings) -> None:
         catch_up_started.set()
@@ -172,9 +174,18 @@ async def test_warm_unlocks_ask_before_library_catch_up_finishes(
     async def pin(_settings: Settings) -> None:
         return None
 
+    async def slow_resize(_settings: Settings) -> None:
+        # Ask-ready must already be true before post-reranker prep runs.
+        assert application.state.retrieval_loading is False
+        assert application.state.retrieval_stack is stack
+        assert application.state.library_catch_up is True
+        assert application.state.warm_stage is None
+        resize_started.set()
+        await allow_resize.wait()
+
     monkeypatch.setattr("rag_engine.main.try_load", lambda _id: stack)
     monkeypatch.setattr("rag_engine.main._pin_ollama_weights", pin)
-    monkeypatch.setattr("rag_engine.main._resize_oversized_chunks", pin)
+    monkeypatch.setattr("rag_engine.main._resize_oversized_chunks", slow_resize)
     monkeypatch.setattr("rag_engine.main._ensure_section_maps", pin)
     monkeypatch.setattr("rag_engine.main._ensure_layout_ingest", slow_layout)
     monkeypatch.setattr(
@@ -183,7 +194,9 @@ async def test_warm_unlocks_ask_before_library_catch_up_finishes(
     )
 
     task = asyncio.create_task(_warm_retrieval(application, "reranker-id", generation=1))
-    await asyncio.wait_for(catch_up_started.wait(), timeout=2)
+    await asyncio.wait_for(resize_started.wait(), timeout=3)
+    allow_resize.set()
+    await asyncio.wait_for(catch_up_started.wait(), timeout=3)
     assert application.state.retrieval_loading is False
     assert application.state.retrieval_stack is stack
     assert application.state.library_catch_up is True
@@ -241,12 +254,53 @@ async def test_background_search_catch_up_runs_one_game_at_a_time(
 
     task = asyncio.create_task(_warm_retrieval(application, "reranker-id", generation=1))
     await asyncio.to_thread(first_entered.wait, 2)
-    assert application.state.library_catch_up is True
+    mid = {
+        "catch_up": application.state.library_catch_up,
+        "total": application.state.library_catch_up_total,
+        "current": application.state.library_catch_up_current,
+    }
+    assert mid == {"catch_up": True, "total": 2, "current": 0}
     assert calls == ["a"]
     hold.set()
     await task
     assert calls == ["a", "b"]
+    done = {
+        "catch_up": application.state.library_catch_up,
+        "total": application.state.library_catch_up_total,
+        "current": application.state.library_catch_up_current,
+    }
+    assert done == {"catch_up": False, "total": None, "current": None}
+
+
+@pytest.mark.asyncio
+async def test_zero_game_catch_up_leaves_progress_null(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    application = FastAPI()
+    application.state.retrieval_load_generation = 1
+    application.state.retrieval_loading = True
+
+    async def noop(_settings: Settings) -> None:
+        return None
+
+    async def noop_layout(_app: FastAPI, _settings: Settings) -> None:
+        return None
+
+    monkeypatch.setattr("rag_engine.main.try_load", lambda _id: object())
+    monkeypatch.setattr("rag_engine.main._pin_ollama_weights", noop)
+    monkeypatch.setattr("rag_engine.main._resize_oversized_chunks", noop)
+    monkeypatch.setattr("rag_engine.main._ensure_section_maps", noop)
+    monkeypatch.setattr("rag_engine.main._ensure_layout_ingest", noop_layout)
+    monkeypatch.setattr("rag_engine.main.load_games", lambda _storage: [])
+    monkeypatch.setattr(
+        "rag_engine.main.get_settings",
+        lambda: Settings(storage_dir=Path("/tmp/bga-test-unused")),
+    )
+
+    await _warm_retrieval(application, "reranker-id", generation=1)
     assert application.state.library_catch_up is False
+    assert application.state.library_catch_up_current is None
+    assert application.state.library_catch_up_total is None
 
 
 def test_index_write_lock_is_reentrant() -> None:

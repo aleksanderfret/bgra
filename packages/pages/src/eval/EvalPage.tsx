@@ -6,7 +6,7 @@ import type { FC } from 'react';
 
 /** Thin page shell; access control lives in `EvalPageGate`. */
 export const EvalPage: FC = () => (
-  <Stack gap="xl" maw={960} mx="auto" py="xl" px="lg" w="100%">
+  <Stack gap="xl" py="xl" px={0} w="100%">
     <EvaluationPanel />
   </Stack>
 );

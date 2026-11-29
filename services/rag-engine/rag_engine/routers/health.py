@@ -37,21 +37,24 @@ async def read_health(
 ) -> HealthReport:
     profile = settings.profile
 
+    stack = getattr(request.app.state, "retrieval_stack", None)
+    retrieval_ready = stack is not None
+    retrieval_loading = bool(getattr(request.app.state, "retrieval_loading", False))
+    layout_ingest = bool(getattr(request.app.state, "layout_ingest", False))
+    library_catch_up = bool(getattr(request.app.state, "library_catch_up", False))
+    # While Ollama is pinning weights, /api/tags can stall — keep boot UI snappy.
+    ollama_timeout = 0.35 if retrieval_loading or library_catch_up else PROBE_TIMEOUT_SECONDS
+
     ollama_up = True
     missing: list[str] = []
     try:
-        tags = await installed_ollama_tags(settings.ollama_url, timeout=PROBE_TIMEOUT_SECONDS)
+        tags = await installed_ollama_tags(settings.ollama_url, timeout=ollama_timeout)
         required = ollama_fields(profile)
         for _role, tag in required:
             if tag not in tags:
                 missing.append(tag)
     except OllamaUnreachableError:
         ollama_up = False
-
-    stack = getattr(request.app.state, "retrieval_stack", None)
-    retrieval_ready = stack is not None
-    retrieval_loading = bool(getattr(request.app.state, "retrieval_loading", False))
-    layout_ingest = bool(getattr(request.app.state, "layout_ingest", False))
     storage_ok = settings.storage_dir.is_dir()
     profile_voice = voice_for_locale("pl" if profile.tts_voice.startswith("pl_") else "en")
     # Prefer the profile's configured Piper id when it matches a known voice file.
@@ -81,7 +84,7 @@ async def read_health(
         "reranker": retrieval_ready,
         "retrieval_loading": retrieval_loading,
         "layout_ingest": layout_ingest,
-        "library_catch_up": bool(getattr(request.app.state, "library_catch_up", False)),
+        "library_catch_up": library_catch_up,
         "speech_stt": speech_stt_pkg,
         "speech_tts": speech_tts_pkg and tts_ready,
     }
@@ -100,6 +103,8 @@ async def read_health(
 
     degraded = (not ollama_up) or (not storage_ok) or len(missing) > 0
     warm_stage = getattr(request.app.state, "warm_stage", None)
+    catch_up_current = getattr(request.app.state, "library_catch_up_current", None)
+    catch_up_total = getattr(request.app.state, "library_catch_up_total", None)
 
     return HealthReport(
         status="degraded" if degraded else "ok",
@@ -107,4 +112,6 @@ async def read_health(
         models=models,
         missing_models=missing,
         warm_stage=warm_stage,
+        library_catch_up_current=catch_up_current if isinstance(catch_up_current, int) else None,
+        library_catch_up_total=catch_up_total if isinstance(catch_up_total, int) else None,
     )

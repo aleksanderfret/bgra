@@ -1,0 +1,12 @@
+.shell {
+  position: relative;
+  width: 100%;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  /* Let the page ActivityProgress paint the wait UI; keep form underneath. */
+  pointer-events: auto;
+}

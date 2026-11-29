@@ -18,7 +18,7 @@ const getServerSnapshot = (): boolean => false;
  * fixed AppShell navbar and the floating stage share the same inset — outer
  * padding would leave a different wash under the lights than in the sidebar.
  */
-export const MAC_TITLE_INSET_PX = 36;
+export const MAC_TITLE_INSET_PX = 44;
 
 const FROSTED_ATTR = 'data-bga-frosted';
 const TITLEBAR_INSET_VAR = '--bga-titlebar-inset';

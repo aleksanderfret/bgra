@@ -2,13 +2,52 @@
   flex: 1;
   min-height: 0;
   height: 100%;
+  overflow: hidden;
+  /* Nav chrome (icon tile inset). Content stage uses --bga-content-inline. */
+  --bga-chrome-gap: 0.75rem;
+  /* < xxs (23em / 368px) */
+  --bga-content-inline: 0.5rem;
+}
+
+/* xxs ≤ width < xs */
+@media (min-width: 23em) {
+  .shell {
+    --bga-content-inline: 1rem;
+  }
+}
+
+/* xs ≤ width < md */
+@media (min-width: 36em) {
+  .shell {
+    --bga-content-inline: 1.5rem;
+  }
+}
+
+/*
+ * md+ (1024px): content gutters match left edge → menu buttons
+ * (--bga-chrome-gap), on both the menu side and the right edge.
+ */
+@media (min-width: 64em) {
+  .shell {
+    --bga-content-inline: var(--bga-chrome-gap);
+  }
+}
+
+/* Keep the window shell fixed — only `.stage` scrolls. */
+:global(html:has([data-bga-stage])),
+:global(body:has([data-bga-stage])) {
+  height: 100%;
+  overflow: hidden;
 }
 
 .shellRoot {
   /* Browser: solid page. Frosted Electron: body already carries the wash —
      keep the shell clear so navbar and stage gutters stay identical. */
   background: var(--bga-page-bg, var(--mantine-color-body));
-  min-height: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
 :global(html[data-bga-frosted]) .shellRoot {
@@ -25,13 +64,39 @@
 }
 
 .navbar {
-  /* Traffic lights sit in this top pad; empty chrome moves the window. */
-  padding-top: calc(var(--bga-titlebar-inset, 0px) + var(--mantine-spacing-xs));
+  /*
+   * Do not set position here — AppShell requires position: fixed. A relative
+   * override puts the full-height navbar in normal flow, stacks main below it,
+   * and leaves either only the menu or only the page visible.
+   */
+  padding-top: var(--bga-titlebar-inset, 0px);
+  /* Left edge → buttons = buttons → divider = chrome gap. */
+  padding-left: var(--bga-chrome-gap);
+  padding-right: var(--bga-chrome-gap);
+  padding-bottom: var(--bga-chrome-gap);
   -webkit-app-region: drag;
+  box-sizing: border-box;
+}
+
+/* Soft 1px rule: full window height at the navbar’s right edge. */
+.navbar::after {
+  content: "";
+  /* Fixed navbar is the containing block — no relative needed on .navbar. */
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-text) 5%, transparent),
+    color-mix(in srgb, #ffffff 5%, transparent)
+  );
+  pointer-events: none;
 }
 
 .footer {
   -webkit-app-region: no-drag;
+  padding: var(--bga-chrome-gap) var(--bga-content-inline);
 }
 
 .navStack {
@@ -46,53 +111,68 @@
 }
 
 /*
- * Fixed slot: icon column stays put; expand only grows to the right for the
- * label. Same left padding collapsed and expanded — no horizontal jump.
+ * Fixed slot: 28px glyph centered in a 60px tile. Same inline pad collapsed
+ * and expanded so the icon X never jumps when the label appears.
+ * Nested under .navbar so padding beats Mantine NavLink’s shorthand.
  */
-.navItem {
-  min-height: 44px;
-  height: 44px;
+.navbar .navItem {
+  --bga-nav-icon: 1.75rem;
+  --bga-nav-tile: 60px;
+  --bga-nav-icon-pad: calc((var(--bga-nav-tile) - var(--bga-nav-icon)) / 2);
+  min-height: var(--bga-nav-tile);
+  height: var(--bga-nav-tile);
   padding-block: 0;
-  padding-inline: 0.55rem;
+  padding-inline: var(--bga-nav-icon-pad);
   display: flex;
   align-items: center;
   justify-content: flex-start;
   width: 100%;
   box-sizing: border-box;
-  border-radius: var(--mantine-radius-lg);
+  border-radius: var(--mantine-radius-md);
   transition: background-color 120ms ease;
 }
 
 .navbar :global(.mantine-NavLink-root) {
-  color: var(--mantine-color-dimmed);
+  /* Near-white inactive glyphs — Teams contrast on dark frosted chrome. */
+  color: light-dark(var(--mantine-color-gray-7), #e6e7ee);
   font-weight: 500;
   -webkit-app-region: no-drag;
   background: transparent;
 }
 
 .navbar :global(.mantine-NavLink-root:hover) {
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 8%, transparent);
+  /* Darken the chrome (not lighten) — black veil in both schemes. */
+  background: light-dark(
+    color-mix(in srgb, #000000 6%, transparent),
+    color-mix(in srgb, #000000 22%, transparent)
+  );
 }
 
 .navbar :global(.mantine-NavLink-root[data-active]) {
   color: var(--mantine-color-navy-filled);
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 10%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #000000 8%, transparent),
+    color-mix(in srgb, #000000 28%, transparent)
+  );
   font-weight: 700;
 }
 
 .navbar :global(.mantine-NavLink-root[data-active]:hover) {
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 14%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #000000 10%, transparent),
+    color-mix(in srgb, #000000 34%, transparent)
+  );
 }
 
 /* Fixed glyph column — icon X stays identical with or without the label. */
-.navbar :global(.mantine-NavLink-section[data-position="left"]) {
-  width: 1.375rem;
-  height: 1.375rem;
+.navbar .navItem :global(.mantine-NavLink-section[data-position="left"]) {
+  width: var(--bga-nav-icon);
+  height: var(--bga-nav-icon);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 1.375rem;
-  margin-inline-end: 0.65rem;
+  flex: 0 0 var(--bga-nav-icon);
+  margin-inline-end: 0.75rem;
 }
 
 .navbar :global(.mantine-NavLink-body) {
@@ -109,36 +189,39 @@
 }
 
 .navbar :global(.mantine-ActionIcon-root) {
-  color: var(--mantine-color-dimmed);
+  color: light-dark(var(--mantine-color-gray-7), #e6e7ee);
   -webkit-app-region: no-drag;
   transition: background-color 120ms ease;
 }
 
 .navbar :global(.mantine-ActionIcon-root:hover) {
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 8%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #000000 6%, transparent),
+    color-mix(in srgb, #000000 22%, transparent)
+  );
 }
 
 .collapseToggle {
-  min-height: 44px;
-  min-width: 44px;
-  height: 44px;
-  width: 44px;
+  min-height: 60px;
+  min-width: 60px;
+  height: 60px;
+  width: 60px;
   align-self: flex-start;
 }
 
 /*
- * Collapsed: highlight only around the icon tile (same place as expanded),
- * not edge-to-edge across the rail. Label is clipped so the icon does not move.
+ * Collapsed: highlight only the icon tile. Same pad as expanded, label
+ * clipped — glyph stays centered in the tile and does not move on expand.
  */
 .navbarCollapsed .navItem {
-  width: 44px;
-  max-width: 44px;
-  padding-inline: 0.55rem;
+  width: var(--bga-nav-tile);
+  max-width: var(--bga-nav-tile);
+  padding-inline: var(--bga-nav-icon-pad);
   position: relative;
   overflow: hidden;
 }
 
-.navbarCollapsed :global(.mantine-NavLink-section[data-position="left"]) {
+.navbarCollapsed .navItem :global(.mantine-NavLink-section[data-position="left"]) {
   margin-inline-end: 0;
 }
 
@@ -159,26 +242,49 @@
   background: transparent;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  /*
+   * Keep AppShell’s navbar/aside offsets (fixed chrome). Only replace the
+   * inner gutter — wiping --app-shell-navbar-offset slides content under the menu.
+   */
+  padding-left: calc(var(--app-shell-navbar-offset, 0rem) + var(--bga-content-inline));
+  padding-right: calc(var(--app-shell-aside-offset, 0rem) + var(--bga-content-inline));
 }
 
+/* Only the stage scrolls. Fills main until xxl caps width and centers it. */
 .stage {
   flex: 1;
+  align-self: stretch;
   min-height: 0;
-  margin: var(--mantine-spacing-md);
-  margin-top: calc(var(--bga-titlebar-inset, 0px) + var(--mantine-spacing-sm));
-  border-radius: var(--bga-stage-radius, 1.75rem);
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin-top: var(--bga-titlebar-inset, 0px);
+  margin-bottom: var(--bga-chrome-gap);
+  border-radius: var(--bga-stage-radius, 0.875rem);
   background: var(--bga-stage-bg);
   box-shadow: var(--bga-stage-shadow, var(--mantine-shadow-md));
   overflow: auto;
+  overscroll-behavior: contain;
   /* Content sheet: scroll, select, and click — do not move the window. */
   -webkit-app-region: no-drag;
 }
 
+/* Frosted: clear stage so only the body wash tints vibrancy (like Terminal). */
+:global(html[data-bga-frosted]) .stage {
+  background: transparent;
+  box-shadow: none;
+}
+
 :global(html:not([data-bga-frosted])) .stage {
   background: color-mix(in srgb, var(--bga-stage-bg) 92%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .bottomTabs {
@@ -195,9 +301,9 @@
   justify-content: center;
   gap: 0.25rem;
   min-height: 44px;
-  padding: 0.35rem 0.25rem;
-  border-radius: var(--mantine-radius-lg);
-  color: var(--mantine-color-dimmed);
+  padding: 0.25rem;
+  border-radius: var(--mantine-radius-md);
+  color: light-dark(var(--mantine-color-gray-7), #e6e7ee);
   text-decoration: none;
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
@@ -205,33 +311,66 @@
 }
 
 .bottomTab:hover {
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 8%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #000000 6%, transparent),
+    color-mix(in srgb, #000000 22%, transparent)
+  );
 }
 
 .bottomTabActive {
   color: var(--mantine-color-navy-filled);
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 10%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #000000 8%, transparent),
+    color-mix(in srgb, #000000 28%, transparent)
+  );
   font-weight: 700;
 }
 
 .bottomTabActive:hover {
-  background: color-mix(in srgb, var(--mantine-color-navy-filled) 14%, transparent);
+  background: light-dark(
+    color-mix(in srgb, #000000 10%, transparent),
+    color-mix(in srgb, #000000 34%, transparent)
+  );
 }
 
-@media (max-width: 61.99em) {
+/* Bottom nav below md (64em / 1024px). */
+@media (max-width: 63.99em) {
   :global(:root) {
     --bga-bottom-chrome: 4.25rem;
   }
+}
 
-  .stage {
-    margin: var(--mantine-spacing-sm);
-    margin-top: calc(var(--bga-titlebar-inset, 0px) + var(--mantine-spacing-sm));
-    margin-bottom: var(--mantine-spacing-xs);
+/* Below xs (576px): icons only — button aria-label keeps the name for assistive tech. */
+@media (max-width: 35.99em) {
+  .bottomTab {
+    gap: 0;
+  }
+
+  .bottomTab span {
+    display: none;
+  }
+
+  :global(:root) {
+    --bga-bottom-chrome: 3.5rem;
   }
 }
 
-@media (min-width: 62em) {
+@media (min-width: 64em) {
   :global(:root) {
     --bga-bottom-chrome: 0px;
+  }
+}
+
+/*
+ * xxl+ (1920px): cap stage to the 1920 main width (menu excluded by AppShell).
+ * Wider viewports center the stage; main padding keeps the minimum gap.
+ */
+@media (min-width: 120em) {
+  .main {
+    align-items: center;
+  }
+
+  .stage {
+    max-width: calc(120em - var(--app-shell-navbar-width, 0px) - 2 * var(--bga-content-inline));
   }
 }

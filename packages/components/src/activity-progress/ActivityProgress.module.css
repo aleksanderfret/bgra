@@ -9,21 +9,22 @@
   /* Top padding clears macOS traffic lights; keep the rest tight so the
      viewport never scrolls. */
   padding: 1rem;
-  padding-top: max(2.5rem, calc(var(--bga-titlebar-inset, 0px) + 0.75rem));
+  padding-top: max(2.75rem, calc(var(--bga-titlebar-inset, 0px) + 0.75rem));
   overflow: hidden;
   /* Browser: solid page colour. */
   background: var(--bga-overlay-bg, var(--mantine-color-body));
+  color: var(--mantine-color-text);
   text-align: center;
   /* Full-window wait: player can move the desktop window (Electron). */
   -webkit-app-region: drag;
 }
 
 /*
- * Frosted Electron: body already paints the splash wash once. A second fill
- * here stacked to ~opaque. Stay clear so vibrancy matches the splash.
+ * Frosted Electron: body already paints the splash wash. Keep a near-invisible
+ * fill so hit-testing still finds this drag layer (rgba 0 can miss clicks).
  */
 :global(html[data-bga-frosted]) .page {
-  background: transparent;
+  background: light-dark(rgba(255, 255, 255, 0.02), rgba(0, 0, 0, 0.02));
 }
 
 .inline {
@@ -31,6 +32,22 @@
   align-items: center;
   gap: 0.85rem;
   text-align: start;
+}
+
+/* Fills the AppChrome stage — never position:fixed (that covered the nav). */
+.embed {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+  min-height: 100%;
+  padding: 1rem;
+  text-align: center;
+  background: transparent;
+  -webkit-app-region: no-drag;
 }
 
 .below {
@@ -48,15 +65,39 @@
 }
 
 .mark {
+  position: relative;
   width: 5.5rem;
   height: 5.5rem;
   flex: 0 0 auto;
   -webkit-app-region: no-drag;
 }
 
+.markSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.markPercent {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--mantine-color-navy-filled);
+}
+
 .inline .mark {
   width: 2.75rem;
   height: 2.75rem;
+}
+
+.inline .markPercent {
+  font-size: 0.625rem;
 }
 
 .ring {
@@ -95,6 +136,23 @@
   animation: fade-in 220ms ease;
   max-width: 22rem;
   -webkit-app-region: no-drag;
+}
+
+/* Match Electron splash title + secondary line. */
+.pageTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.pageSecondary {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.35;
+  margin: 0;
+  opacity: 0.72;
+  color: inherit;
 }
 
 @keyframes orbit {

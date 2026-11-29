@@ -6,10 +6,15 @@ import {
   initialAppPath,
   isAllowedWhenGated,
   liveProbeOk,
+  nextSplashStageHold,
   packagingUvRelativePath,
   parseHealthProbe,
+  probeShellReady,
   resolveUiLocale,
+  SPLASH_STAGE_MIN_HOLD_MS,
+  shellReady,
   splashActivityFromProbe,
+  splashCatchUpPercentFromProbe,
 } from './gate';
 
 const readyProbe = {
@@ -17,6 +22,9 @@ const readyProbe = {
   reranker: true,
   retrievalLoading: false,
   layoutIngest: false,
+  libraryCatchUp: false,
+  libraryCatchUpCurrent: null as number | null,
+  libraryCatchUpTotal: null as number | null,
   warmStage: null as 'starting_assistant' | 'teaching_answers' | 'finding_rules' | null,
   missingModels: [] as string[],
   llm: 'chat',
@@ -40,6 +48,9 @@ describe('parseHealthProbe', () => {
       reranker: false,
       retrievalLoading: true,
       layoutIngest: false,
+      libraryCatchUp: false,
+      libraryCatchUpCurrent: null,
+      libraryCatchUpTotal: null,
       warmStage: 'teaching_answers',
       missingModels: ['a'],
       llm: 'a',
@@ -53,7 +64,7 @@ describe('parseHealthProbe', () => {
   });
 });
 
-describe('liveProbeOk / gatePassed', () => {
+describe('liveProbeOk / gatePassed / shellReady', () => {
   it('requires ollama, models, reranker, and settled loading', () => {
     expect(liveProbeOk(readyProbe)).toBe(true);
     expect(liveProbeOk({ ...readyProbe, ollama: false })).toBe(false);
@@ -69,6 +80,53 @@ describe('liveProbeOk / gatePassed', () => {
       false,
     );
   });
+
+  it('treats Ask-ready during library catch-up as not shell-ready', () => {
+    const catchingUp = {
+      ...readyProbe,
+      libraryCatchUp: true,
+      libraryCatchUpCurrent: 1,
+      libraryCatchUpTotal: 4,
+    };
+    expect(liveProbeOk(catchingUp)).toBe(true);
+    expect(probeShellReady(catchingUp)).toBe(false);
+    expect(gatePassed({ setupCompleteFlag: true, probe: catchingUp })).toBe(true);
+    expect(shellReady({ setupCompleteFlag: true, probe: catchingUp })).toBe(false);
+    expect(shellReady({ setupCompleteFlag: true, probe: readyProbe })).toBe(true);
+    expect(shellReady({ setupCompleteFlag: false, probe: readyProbe })).toBe(false);
+  });
+});
+
+describe('nextSplashStageHold', () => {
+  it('keeps the first stage for the minimum hold before switching', () => {
+    const first = nextSplashStageHold({
+      state: { displayed: null, displayedAtMs: 0 },
+      incoming: 'starting_assistant',
+      nowMs: 1_000,
+    });
+    expect(first.show).toBe('starting_assistant');
+
+    const held = nextSplashStageHold({
+      state: first.state,
+      incoming: 'teaching_answers',
+      nowMs: 1_000 + SPLASH_STAGE_MIN_HOLD_MS - 1,
+    });
+    expect(held.show).toBe('starting_assistant');
+
+    const skippedFlash = nextSplashStageHold({
+      state: held.state,
+      incoming: 'finding_rules',
+      nowMs: 1_000 + SPLASH_STAGE_MIN_HOLD_MS - 1,
+    });
+    expect(skippedFlash.show).toBe('starting_assistant');
+
+    const advanced = nextSplashStageHold({
+      state: skippedFlash.state,
+      incoming: 'finding_rules',
+      nowMs: 1_000 + SPLASH_STAGE_MIN_HOLD_MS,
+    });
+    expect(advanced.show).toBe('finding_rules');
+  });
 });
 
 describe('splashActivityFromProbe', () => {
@@ -81,9 +139,49 @@ describe('splashActivityFromProbe', () => {
       }),
     ).toBe('finding_rules');
     expect(splashActivityFromProbe({ ...readyProbe, retrievalLoading: true })).toBe(
-      'preparing_search',
+      'starting_assistant',
     );
     expect(splashActivityFromProbe(readyProbe)).toBeNull();
+  });
+
+  it('maps layout and library catch-up after warm stages clear', () => {
+    expect(
+      splashActivityFromProbe({
+        ...readyProbe,
+        layoutIngest: true,
+        libraryCatchUp: true,
+      }),
+    ).toBe('reading_layout');
+    expect(
+      splashActivityFromProbe({
+        ...readyProbe,
+        libraryCatchUp: true,
+        libraryCatchUpCurrent: 1,
+        libraryCatchUpTotal: 4,
+      }),
+    ).toBe('preparing_library');
+  });
+});
+
+describe('splashCatchUpPercentFromProbe', () => {
+  it('returns a percent only when catch-up has a game total', () => {
+    expect(
+      splashCatchUpPercentFromProbe({
+        ...readyProbe,
+        libraryCatchUp: true,
+        libraryCatchUpCurrent: 1,
+        libraryCatchUpTotal: 4,
+      }),
+    ).toBe(25);
+    expect(
+      splashCatchUpPercentFromProbe({
+        ...readyProbe,
+        libraryCatchUp: true,
+        libraryCatchUpCurrent: 0,
+        libraryCatchUpTotal: 0,
+      }),
+    ).toBeNull();
+    expect(splashCatchUpPercentFromProbe(readyProbe)).toBeNull();
   });
 });
 

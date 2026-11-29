@@ -20,6 +20,8 @@ const api: DesktopApi = {
   pullModels: (): Promise<{ ok: true }> => ipcRenderer.invoke('desktop:pull-models'),
   getUninstallPreview: () => ipcRenderer.invoke('desktop:get-uninstall-preview'),
   runUninstall: (selection) => ipcRenderer.invoke('desktop:run-uninstall', selection),
+  setPreferredColorScheme: (scheme: 'light' | 'dark' | 'auto'): Promise<{ ok: true }> =>
+    ipcRenderer.invoke('desktop:set-preferred-color-scheme', scheme),
   onRuntimeProgress: (handler: (event: RuntimeProgress) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: RuntimeProgress): void => {
       handler(payload);

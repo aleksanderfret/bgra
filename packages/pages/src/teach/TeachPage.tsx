@@ -9,7 +9,7 @@ export interface TeachPageProps {
 }
 
 export const TeachPage: FC<TeachPageProps> = ({ t }) => (
-  <Stack gap="xl" maw={880} mx="auto" py="xl" px="lg" w="100%">
+  <Stack gap="xl" py="xl" px={0} w="100%">
     <EngineReadinessBanner />
     <Stack gap={4}>
       <Title order={1}>{t('teach.title')}</Title>

@@ -11,7 +11,7 @@ export interface SettingsPageProps {
 }
 
 export const SettingsPage: FC<SettingsPageProps> = ({ t }) => (
-  <Stack gap="xl" maw={880} mx="auto" py="xl" px="lg" w="100%">
+  <Stack gap="xl" py="xl" px={0} w="100%">
     <Stack gap={4}>
       <Title order={1}>{t('settings.title')}</Title>
       <Text c="dimmed">{t('settings.subtitle')}</Text>

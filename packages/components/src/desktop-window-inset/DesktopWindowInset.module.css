@@ -3,9 +3,11 @@
    on the whole tree blocks the OS titlebar drag when the window is focused. */
 .shell {
   box-sizing: border-box;
-  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   -webkit-app-region: drag;
 }
 
@@ -26,6 +28,9 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+  /* Do not set no-drag here — the title inset must inherit shell drag when
+     the window is already focused (sidebar-only drag was the regression). */
 }
 
 /* Clicks and typing must not move the window. */
@@ -52,9 +57,9 @@
 }
 
 /*
- * Frosted Electron: one shared chrome wash on the body (Teams-style).
- * Sidebar, gutters, and top strip must all see the same layer — no second
- * fill on the navbar. Stage stays a separate, nearly solid sheet.
+ * Frosted Electron: one shared wash on the body (Teams-style). Keep in sync
+ * with @bga/utils/frosted-wash and apps/desktop splash HTML.
+ * Full-screen wait UIs use a near-invisible fill (not rgba 0) for hit-tests.
  */
 :global(html[data-bga-frosted]) {
   background: transparent;
@@ -66,21 +71,25 @@
 
 :global(html[data-bga-frosted][data-mantine-color-scheme="light"]) {
   --mantine-color-body: transparent;
-  --bga-page-bg: color-mix(in srgb, #eef0f3 42%, transparent);
-  --bga-panel-bg: color-mix(in srgb, #ffffff 90%, transparent);
+  --bga-page-bg: color-mix(in srgb, #ffffff 42%, transparent);
+  --bga-overlay-bg: color-mix(in srgb, #ffffff 42%, transparent);
   --bga-chrome-bg: transparent;
-  --bga-stage-bg: color-mix(in srgb, #f7f8fa 94%, transparent);
-  --bga-input-bg: color-mix(in srgb, #e8eaee 86%, transparent);
-  /* Match page wash — wait screens must stay frosted like the splash. */
-  --bga-overlay-bg: color-mix(in srgb, #eef0f3 42%, transparent);
+  /* Clear stage — only body paints the wash (no stacked opacity). */
+  --bga-stage-bg: transparent;
+  --bga-panel-bg: color-mix(in srgb, #ffffff 70%, transparent);
+  --bga-input-bg: color-mix(in srgb, #ffffff 60%, transparent);
 }
 
 :global(html[data-bga-frosted][data-mantine-color-scheme="dark"]) {
   --mantine-color-body: transparent;
-  --bga-page-bg: color-mix(in srgb, #1c1c20 38%, transparent);
-  --bga-panel-bg: color-mix(in srgb, #242428 90%, transparent);
+  /*
+   * Terminal’s 75% is inside the system material. CSS black at 75% blocks
+   * vibrancy. One moderate tint + under-window keeps it dark and see-through.
+   */
+  --bga-page-bg: color-mix(in srgb, #000000 50%, transparent);
+  --bga-overlay-bg: color-mix(in srgb, #000000 50%, transparent);
   --bga-chrome-bg: transparent;
-  --bga-stage-bg: color-mix(in srgb, #1a1a1d 92%, transparent);
-  --bga-input-bg: color-mix(in srgb, #2a2a2e 86%, transparent);
-  --bga-overlay-bg: color-mix(in srgb, #1c1c20 38%, transparent);
+  --bga-stage-bg: transparent;
+  --bga-panel-bg: color-mix(in srgb, #000000 40%, transparent);
+  --bga-input-bg: color-mix(in srgb, #000000 35%, transparent);
 }

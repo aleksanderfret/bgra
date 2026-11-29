@@ -91,6 +91,8 @@ export interface BgaDesktopApi {
   pullModels: () => Promise<OkResult>;
   getUninstallPreview: () => Promise<UninstallPreviewPayload>;
   runUninstall: (selection: UninstallSelectionPayload) => Promise<UninstallReportPayload>;
+  /** Align macOS vibrancy / Windows chrome with the in-app colour scheme. */
+  setPreferredColorScheme: (scheme: 'light' | 'dark' | 'auto') => Promise<OkResult>;
 }
 
 declare global {

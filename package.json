@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "turbo run dev --filter=web --filter=rag-engine",
+    "dev:desktop": "turbo run dev --filter=web --filter=rag-engine --filter=desktop",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:watch": "turbo run test:watch",

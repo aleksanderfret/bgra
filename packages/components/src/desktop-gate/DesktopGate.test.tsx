@@ -33,6 +33,7 @@ describe('DesktopGate', () => {
         },
       }),
       runUninstall: async () => ({ steps: [], allSelectedOk: true }),
+      setPreferredColorScheme: async () => ({ ok: true as const }),
     };
     render(
       <DesktopGate locale="en">

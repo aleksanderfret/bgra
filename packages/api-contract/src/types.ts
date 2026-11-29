@@ -289,6 +289,10 @@ export interface HealthReport {
   missingModels: string[];
   /** Null once blocking warm finished (or never started). */
   warmStage: WarmStage | null;
+  /** Games finished during library catch-up; null when not catching up. */
+  libraryCatchUpCurrent: number | null;
+  /** Games to process during library catch-up; null when not catching up. */
+  libraryCatchUpTotal: number | null;
 }
 
 /** Slim row for game pickers (no documents / chunk counts). */

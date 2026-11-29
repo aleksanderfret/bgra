@@ -1,10 +1,8 @@
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 
-import { AssistantReadyGate } from '@bga/components/assistant-ready-gate';
 import { DesktopGate } from '@bga/components/desktop-gate';
 import { DesktopWindowInset } from '@bga/components/desktop-window-inset';
-import { LibraryCatchUpBar } from '@bga/components/library-catch-up-bar';
 import { mantineHtmlProps } from '@mantine/core';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
@@ -71,12 +69,7 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[lo
         <I18nProvider locale={locale}>
           <MantineAppProvider>
             <DesktopWindowInset>
-              <DesktopGate locale={locale}>
-                <AssistantReadyGate>
-                  {children}
-                  <LibraryCatchUpBar />
-                </AssistantReadyGate>
-              </DesktopGate>
+              <DesktopGate locale={locale}>{children}</DesktopGate>
             </DesktopWindowInset>
           </MantineAppProvider>
         </I18nProvider>

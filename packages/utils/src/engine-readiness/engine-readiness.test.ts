@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   isEngineHealthSnapshot,
+  libraryCatchUpCurrentFromHealth,
   libraryCatchUpFromHealth,
+  libraryCatchUpTotalFromHealth,
   phaseFromPoll,
   warmStageFromHealth,
 } from './engine-readiness';
@@ -23,6 +25,28 @@ describe('isEngineHealthSnapshot', () => {
 
   it('rejects an unknown warmStage', () => {
     expect(isEngineHealthSnapshot({ components: {}, warmStage: 'nope' })).toBe(false);
+  });
+
+  it('accepts optional catch-up counters', () => {
+    expect(
+      isEngineHealthSnapshot({
+        components: {},
+        libraryCatchUpCurrent: 2,
+        libraryCatchUpTotal: 5,
+      }),
+    ).toBe(true);
+    expect(
+      isEngineHealthSnapshot({
+        components: {},
+        libraryCatchUpCurrent: null,
+        libraryCatchUpTotal: null,
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects negative or non-finite catch-up counters', () => {
+    expect(isEngineHealthSnapshot({ components: {}, libraryCatchUpCurrent: -1 })).toBe(false);
+    expect(isEngineHealthSnapshot({ components: {}, libraryCatchUpTotal: Number.NaN })).toBe(false);
   });
 
   it('rejects a games list payload', () => {
@@ -159,5 +183,24 @@ describe('warmStageFromHealth / libraryCatchUpFromHealth', () => {
     ).toBe('finding_rules');
     expect(libraryCatchUpFromHealth({ components: { library_catch_up: true } })).toBe(true);
     expect(libraryCatchUpFromHealth({ components: {} })).toBe(false);
+  });
+
+  it('reads catch-up counters when present', () => {
+    expect(libraryCatchUpCurrentFromHealth(null)).toBeNull();
+    expect(libraryCatchUpTotalFromHealth(null)).toBeNull();
+    expect(
+      libraryCatchUpCurrentFromHealth({
+        components: {},
+        libraryCatchUpCurrent: 1,
+        libraryCatchUpTotal: 3,
+      }),
+    ).toBe(1);
+    expect(
+      libraryCatchUpTotalFromHealth({
+        components: {},
+        libraryCatchUpCurrent: 1,
+        libraryCatchUpTotal: 3,
+      }),
+    ).toBe(3);
   });
 });

@@ -4,28 +4,40 @@ import {
   ENGINE_OFFLINE_AFTER_MS,
   type EnginePhase,
   isEngineHealthSnapshot,
+  layoutIngestFromHealth,
+  libraryCatchUpCurrentFromHealth,
   libraryCatchUpFromHealth,
+  libraryCatchUpTotalFromHealth,
   phaseFromPoll,
   type WarmStage,
   warmStageFromHealth,
 } from '@bga/utils/engine-readiness';
 import { useSyncExternalStore } from 'react';
 
-const POLL_MS = 1_000;
+const POLL_MS = 500;
 
 export interface EngineReadiness {
   phase: EnginePhase;
   warmStage: WarmStage | null;
+  layoutIngest: boolean;
   libraryCatchUp: boolean;
-  /** True after search has been ready once this session — survives remounts. */
+  libraryCatchUpCurrent: number | null;
+  libraryCatchUpTotal: number | null;
+  /** True after ready and catch-up finished once this session — survives remounts. */
   everReady: boolean;
+  /** False until the first /health poll finishes (ok or failed). */
+  hasPolled: boolean;
 }
 
 const INITIAL: EngineReadiness = {
   phase: 'starting',
   warmStage: null,
+  layoutIngest: false,
   libraryCatchUp: false,
+  libraryCatchUpCurrent: null,
+  libraryCatchUpTotal: null,
   everReady: false,
+  hasPolled: false,
 };
 
 /**
@@ -48,10 +60,11 @@ const emit = (): void => {
   }
 };
 
-const setSnapshot = (next: Omit<EngineReadiness, 'everReady'>): void => {
+const setSnapshot = (next: Omit<EngineReadiness, 'everReady' | 'hasPolled'>): void => {
   snapshot = {
     ...next,
-    everReady: snapshot.everReady || next.phase === 'ready',
+    hasPolled: true,
+    everReady: snapshot.everReady || (next.phase === 'ready' && !next.libraryCatchUp),
   };
   emit();
 };
@@ -89,7 +102,10 @@ const poll = async (): Promise<void> => {
       offlineAfterMs,
     }),
     warmStage: warmStageFromHealth(health),
+    layoutIngest: layoutIngestFromHealth(health),
     libraryCatchUp: libraryCatchUpFromHealth(health),
+    libraryCatchUpCurrent: libraryCatchUpCurrentFromHealth(health),
+    libraryCatchUpTotal: libraryCatchUpTotalFromHealth(health),
   });
 };
 
@@ -141,12 +157,7 @@ export const useEngineReadiness = (
 /** Test-only: clear shared poller state between cases. Call after RTL cleanup. */
 export const resetEngineReadinessStoreForTests = (): void => {
   stopPolling();
-  snapshot = {
-    phase: 'starting',
-    warmStage: null,
-    libraryCatchUp: false,
-    everReady: false,
-  };
+  snapshot = { ...INITIAL };
   failedSince = null;
   listeners = new Set();
   subscriberCount = 0;

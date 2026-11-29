@@ -92,12 +92,15 @@ async def _warm_retrieval(app: FastAPI, reranker_id: str, generation: int) -> No
 
         if _is_current_generation(app, generation):
             app.state.warm_stage = "teaching_answers"
+        # Hold long enough for splash /health polls to show this stage.
+        await asyncio.sleep(0.4)
         await _pin_ollama_weights(settings)
 
         if not _is_current_generation(app, generation):
             return
 
         app.state.warm_stage = "finding_rules"
+        await asyncio.sleep(0.2)
         try:
             stack = await asyncio.to_thread(try_load, reranker_id)
         except Exception:
@@ -105,10 +108,6 @@ async def _warm_retrieval(app: FastAPI, reranker_id: str, generation: int) -> No
             if _is_current_generation(app, generation):
                 app.state.retrieval_stack = None
             return
-
-        if stack is not None:
-            await _resize_oversized_chunks(settings)
-            await _ensure_section_maps(settings)
 
         if not _is_current_generation(app, generation):
             return
@@ -119,19 +118,35 @@ async def _warm_retrieval(app: FastAPI, reranker_id: str, generation: int) -> No
             app.state.warm_stage = None
             return
 
-        # Catch-up flag before Ask-ready so early Ask always runs per-game ensure.
+        # Leave finding_rules as soon as the reranker is loaded. Remaining
+        # prep runs under library_catch_up so the UI can show preparing_library
+        # (and later game %) instead of freezing on finding_rules.
+        app.state.warm_stage = None
         app.state.library_catch_up = True
+        app.state.library_catch_up_current = None
+        app.state.library_catch_up_total = None
         app.state.retrieval_stack = stack
         app.state.retrieval_loading = False
-        app.state.warm_stage = None
+        await asyncio.sleep(0.4)
 
         try:
+            if not _is_current_generation(app, generation):
+                return
+            await _resize_oversized_chunks(settings)
+            if not _is_current_generation(app, generation):
+                return
+            await _ensure_section_maps(settings)
             if not _is_current_generation(app, generation):
                 return
             await _ensure_layout_ingest(app, settings)
             if not _is_current_generation(app, generation):
                 return
             games = await asyncio.to_thread(load_games, settings.storage_dir)
+            if not _is_current_generation(app, generation):
+                return
+            app.state.library_catch_up_total = len(games)
+            app.state.library_catch_up_current = 0
+            await asyncio.sleep(0)
             for game in games:
                 if not _is_current_generation(app, generation):
                     return
@@ -147,9 +162,16 @@ async def _warm_retrieval(app: FastAPI, reranker_id: str, generation: int) -> No
                         "Could not catch up search for %s; continuing with the library.",
                         game.game_id,
                     )
+                if _is_current_generation(app, generation):
+                    current = getattr(app.state, "library_catch_up_current", 0) or 0
+                    app.state.library_catch_up_current = current + 1
+                    # Let /health observers publish percent between games.
+                    await asyncio.sleep(0)
         finally:
             if _is_current_generation(app, generation):
                 app.state.library_catch_up = False
+                app.state.library_catch_up_current = None
+                app.state.library_catch_up_total = None
     finally:
         if _is_current_generation(app, generation):
             app.state.retrieval_loading = False
@@ -167,6 +189,8 @@ def schedule_retrieval_load(app: FastAPI, reranker_id: str) -> asyncio.Task[None
     app.state.retrieval_loading = True
     app.state.layout_ingest = False
     app.state.library_catch_up = False
+    app.state.library_catch_up_current = None
+    app.state.library_catch_up_total = None
     app.state.warm_stage = "starting_assistant"
     task = asyncio.get_running_loop().create_task(_warm_retrieval(app, reranker_id, generation))
     app.state.retrieval_load_task = task
@@ -179,6 +203,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     settings = get_settings()
     app.state.library_catch_up = False
+    app.state.library_catch_up_current = None
+    app.state.library_catch_up_total = None
     app.state.warm_stage = None
     # Packaged first-run (Stage 3B) skips warm until models exist; reload always works.
     if os.environ.get("BGA_SKIP_RETRIEVAL_WARM") == "1":
